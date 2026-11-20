@@ -38,9 +38,6 @@ public abstract sealed class BaseAction implements Action permits FlowAction, Ba
         mPosition = position;
     }
 
-    /**
-     * @param block the block the action resides in
-     */
     public abstract <R> R accept(ActionVisitor<R> visitor);
 
     @Override
