@@ -646,10 +646,7 @@ final class CodeGenerator implements ActionVisitor<BaseAction>, Comparator<BaseB
      * Returns true if the block is reached once or is empty.
      */
     private boolean shouldInline(BaseBlock block) {
-        if (block.isReachedOnce()) {
-            return true;
-        }
-        return block.firstAction() == null;
+        return block.isReachedOnce() || block.isEmpty();
     }
 
     private void maybeVisitLater(BaseBlock block) {
