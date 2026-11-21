@@ -450,25 +450,7 @@ final class CodeGenerator implements ActionVisitor<BaseAction>, Comparator<BaseB
 
     @Override
     public BaseAction visit(BaseCopyAction action) {
-        BaseBinding target = action.target();
-
-        /* FIXME: return optimization
-        if (action.next instanceof BaseReturnAction && target instanceof BaseBinding.Local) {
-            // Return directly, avoiding the creation of an unnecessary temporary variable
-            // which cannot always be optimized away by the Maker library. This happens when
-            // the method has multiple return locations, and so the output variable is
-            // determined to be shared because accurate liveness analysis isn't performed.
-            if (!mItem.isMacro() && mItem.signature().outputType().isVoid()) {
-                mMethodMaker.return_();
-            } else {
-                mMethodMaker.return_(forLoad(action.source()));
-            }
-            return null;
-        }
-        */
-
-        forStore(target).set(forLoad(action.source()));
-
+        forStore(action.target()).set(forLoad(action.source()));
         return action.next;
     }
 
