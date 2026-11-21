@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 
@@ -138,7 +139,12 @@ final class CodeGenerator implements ActionVisitor<BaseAction>, Comparator<BaseB
 
         var anonBindings = new HashMap<BaseBinding.Anonymous, Boolean>(2);
 
-        code.baseForEach(action -> {
+        BaseAction action = null;
+        Iterator<BaseAction> it = code.baseIterator();
+
+        while (it.hasNext()) {
+            action = it.next();
+
             action.trackBlockLocalBindings(anonBindings);
 
             if (action instanceof BaseJumpAction jump) {
@@ -147,7 +153,11 @@ final class CodeGenerator implements ActionVisitor<BaseAction>, Comparator<BaseB
                 buildBlockStateMap(branch.whenTrue());
                 buildBlockStateMap(branch.whenFalse());
             }
-        });
+        }
+
+        if (!(action instanceof BaseTerminalAction)) {
+            code.context().resultBinding().trackBlockLocalSource(anonBindings);
+        }
 
         List<BaseBinding.Anonymous> nonDependents = List.of();
 
