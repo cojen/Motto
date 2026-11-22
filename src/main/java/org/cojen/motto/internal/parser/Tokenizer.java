@@ -406,6 +406,7 @@ final class Tokenizer implements Closeable {
         final int line = mLine;
         final int column = mColumn;
 
+        int depth = 0;
         int length = 0;
 
         while (true) {
@@ -415,9 +416,18 @@ final class Tokenizer implements Closeable {
                 throw new Abort(new Unclosed(line, column - 2, 2 + length, T_COMMENT));
             }
 
-            if (c == '*' && peek() == '/') {
+            if (c == '/') {
+                if (peek() == '*') {
+                    read();
+                    depth++;
+                    length++;
+                }
+            } else if (c == '*' && peek() == '/') {
                 read();
-                break;
+                if (--depth < 0) {
+                    break;
+                }
+                length++;
             }
 
             length++;
