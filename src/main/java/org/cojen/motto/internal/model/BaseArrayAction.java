@@ -71,12 +71,12 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         }
 
         @Override
-        BaseArrayAction.New copy() {
+        public BaseArrayAction.New copy() {
             return new BaseArrayAction.New(position(), mType, mOutput, mDimensions);
         }
 
         @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
+        public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
             boolean result = mOutput.resolve(expected, oldVersion, newVersion);
 
             for (BaseBinding dim : mDimensions) {
@@ -87,7 +87,7 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         }
 
         @Override
-        void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+        public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
             for (BaseBinding dim : mDimensions) {
                 dim.trackBlockLocalSource(map);
             }
@@ -129,12 +129,12 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         }
 
         @Override
-        BaseArrayAction.Get copy() {
+        public BaseArrayAction.Get copy() {
             return new BaseArrayAction.Get(position(), mArray, mOutput, mIndex);
         }
 
         @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
+        public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
             // Note that short-circuit && isn't used. Resolve as much as possible even when
             // recompilation is required.
             return mArray.resolve(expected, oldVersion, newVersion)
@@ -143,7 +143,7 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         }
 
         @Override
-        void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+        public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
             mArray.trackBlockLocalSource(map);
             mIndex.trackBlockLocalSource(map);
             mOutput.trackBlockLocalTarget(map);
@@ -183,12 +183,12 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         }
 
         @Override
-        BaseArrayAction.Set copy() {
+        public BaseArrayAction.Set copy() {
             return new BaseArrayAction.Set(position(), mArray, mIndex, mValue);
         }
 
         @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
+        public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
             // Note that short-circuit && isn't used. Resolve as much as possible even when
             // recompilation is required.
             return mArray.resolve(expected, oldVersion, newVersion)
@@ -197,7 +197,7 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         }
 
         @Override
-        void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+        public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
             mArray.trackBlockLocalSource(map);
             mIndex.trackBlockLocalSource(map);
             mValue.trackBlockLocalSource(map);

@@ -53,12 +53,12 @@ public final class BaseCopyAction extends FlowAction implements CopyAction {
     }
 
     @Override
-    BaseCopyAction copy() {
+    public BaseCopyAction copy() {
         return new BaseCopyAction(position(), mTarget, mSource);
     }
 
     @Override
-    boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
+    public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
         // Note that short-circuit && isn't used. Resolve as much as possible even when
         // recompilation is required.
         return mTarget.resolve(expected, oldVersion, newVersion)
@@ -66,7 +66,7 @@ public final class BaseCopyAction extends FlowAction implements CopyAction {
     }
 
     @Override
-    void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+    public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
         mSource.trackBlockLocalSource(map);
         mTarget.trackBlockLocalTarget(map);
     }

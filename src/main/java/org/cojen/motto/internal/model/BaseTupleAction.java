@@ -73,12 +73,12 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         }
 
         @Override
-        BaseTupleAction.New copy() {
+        public BaseTupleAction.New copy() {
             return new BaseTupleAction.New(position(), mType, mOutput, mInputs);
         }
 
         @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
+        public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
             boolean result = mOutput.resolve(expected, oldVersion, newVersion);
 
             for (BaseBinding input : mInputs) {
@@ -89,7 +89,7 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         }
 
         @Override
-        void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+        public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
             for (BaseBinding input : mInputs) {
                 input.trackBlockLocalSource(map);
             }
@@ -135,12 +135,12 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         }
 
         @Override
-        BaseTupleAction.Get copy() {
+        public BaseTupleAction.Get copy() {
             return new BaseTupleAction.Get(position(), mTuple, mOutput, mIndex);
         }
 
         @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
+        public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
             // Note that short-circuit && isn't used. Resolve as much as possible even when
             // recompilation is required.
             return mTuple.resolve(expected, oldVersion, newVersion)
@@ -149,7 +149,7 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         }
 
         @Override
-        void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+        public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
             mTuple.trackBlockLocalSource(map);
             mIndex.trackBlockLocalSource(map);
             mOutput.trackBlockLocalTarget(map);
@@ -193,12 +193,12 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         }
 
         @Override
-        BaseTupleAction.Set copy() {
+        public BaseTupleAction.Set copy() {
             return new BaseTupleAction.Set(position(), mTuple, mIndex, mValue);
         }
 
         @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
+        public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
             // Note that short-circuit && isn't used. Resolve as much as possible even when
             // recompilation is required.
             return mTuple.resolve(expected, oldVersion, newVersion)
@@ -207,7 +207,7 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         }
 
         @Override
-        void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+        public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
             mValue.trackBlockLocalSource(map);
             mIndex.trackBlockLocalSource(map);
             mTuple.trackBlockLocalTarget(map);

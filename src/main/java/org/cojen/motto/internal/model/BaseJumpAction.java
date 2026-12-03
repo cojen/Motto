@@ -58,35 +58,35 @@ public final class BaseJumpAction extends BaseTerminalAction implements JumpActi
     }
 
     @Override
-    void addPredecessors(BaseBlock owner) {
+    public void addPredecessors(BaseBlock owner) {
         mDestination.addPredecessor(owner);
     }
 
     @Override
-    void removePredecessors(BaseBlock owner) {
+    public void removePredecessors(BaseBlock owner) {
         mDestination.removePredecessor(owner);
     }
 
     @Override
-    void changeDestination(BaseBlock owner, BaseBlock oldDest, BaseBlock newDest) {
+    public void changeDestination(BaseBlock owner, BaseBlock oldDest, BaseBlock newDest) {
         if (mDestination == oldDest) {
             setDestination(owner, newDest);
         }
     }
 
     @Override
-    BaseJumpAction copy() {
+    public BaseJumpAction copy() {
         return new BaseJumpAction(position(), mDestination);
     }
 
     @Override
-    boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
+    public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
         // TODO: This can cause a deep call stack.
         return mDestination.resolve(expected, oldVersion, newVersion);
     }
 
     @Override
-    void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+    public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
         // Nothing to do.
     }
 }

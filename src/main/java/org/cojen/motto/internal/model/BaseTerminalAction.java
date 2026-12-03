@@ -23,7 +23,7 @@ import org.cojen.motto.model.TerminalAction;
  *
  * @author Brian S. O'Neill
  */
-public abstract sealed class BaseTerminalAction extends BaseAction implements TerminalAction
+public abstract sealed class BaseTerminalAction extends PositionedAction implements TerminalAction
     permits BaseBranchAction, BaseJumpAction, BaseThrowAction
 {
     BaseTerminalAction(int position) {

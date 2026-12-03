@@ -27,31 +27,21 @@ import org.cojen.motto.model.Action;
  *
  * @author Brian S. O'Neill
  */
-public abstract sealed class BaseAction implements Action permits FlowAction, BaseTerminalAction {
-    private final int mPosition;
-
-    /**
-     * @param position encodes the source code line and column corresponding to this action;
-     * pass 0 if not applicable
-     */
-    BaseAction(int position) {
-        mPosition = position;
-    }
-
-    public abstract <R> R accept(ActionVisitor<R> visitor);
+public abstract sealed interface BaseAction extends Action permits PositionedAction {
+    <R> R accept(ActionVisitor<R> visitor);
 
     @Override
-    public int line() {
-        return decodeLine(mPosition);
+    default int line() {
+        return decodeLine(position());
     }
 
     @Override
-    public int column() {
-        return decodeColumn(mPosition);
+    default int column() {
+        return decodeColumn(position());
     }
 
-    int position() {
-        return mPosition;
+    default int position() {
+        return 0;
     }
 
     /**
@@ -60,7 +50,7 @@ public abstract sealed class BaseAction implements Action permits FlowAction, Ba
      *
      * @param owner the block that this action resides in
      */
-    void addPredecessors(BaseBlock owner) {
+    default void addPredecessors(BaseBlock owner) {
     }
 
     /**
@@ -69,7 +59,7 @@ public abstract sealed class BaseAction implements Action permits FlowAction, Ba
      *
      * @param owner the block that this action resides in
      */
-    void removePredecessors(BaseBlock owner) {
+    default void removePredecessors(BaseBlock owner) {
     }
 
     /**
@@ -77,18 +67,18 @@ public abstract sealed class BaseAction implements Action permits FlowAction, Ba
      *
      * @param owner the block that this action resides in
      */
-    void changeDestination(BaseBlock owner, BaseBlock oldDest, BaseBlock newDest) {
+    default void changeDestination(BaseBlock owner, BaseBlock oldDest, BaseBlock newDest) {
     }
 
     /**
      * Return a shallow copy of this action, unless it's a singleton.
      */
-    abstract BaseAction copy();
+    BaseAction copy();
 
     /**
      * @see BaseBlock#resolve
      */
-    abstract boolean resolve(CompilationEnv expected, int oldVersion, int newVersion);
+    boolean resolve(CompilationEnv expected, int oldVersion, int newVersion);
 
     /**
      * For each binding used by this action, calls BaseBinding#trackBlockLocalSource or
@@ -102,7 +92,7 @@ public abstract sealed class BaseAction implements Action permits FlowAction, Ba
      * @param map a map associated with one block
      * @see BaseBinding
      */
-    abstract void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map);
+    void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map);
 
     /**
      * @param line source code start line, one-based; is 0 if not applicable

@@ -84,19 +84,19 @@ public final class BaseBranchAction extends BaseTerminalAction implements Branch
     }
 
     @Override
-    void addPredecessors(BaseBlock owner) {
+    public void addPredecessors(BaseBlock owner) {
         mWhenFalse.addPredecessor(owner);
         mWhenTrue.addPredecessor(owner);
     }
 
     @Override
-    void removePredecessors(BaseBlock owner) {
+    public void removePredecessors(BaseBlock owner) {
         mWhenFalse.removePredecessor(owner);
         mWhenTrue.removePredecessor(owner);
     }
 
     @Override
-    void changeDestination(BaseBlock owner, BaseBlock oldDest, BaseBlock newDest) {
+    public void changeDestination(BaseBlock owner, BaseBlock oldDest, BaseBlock newDest) {
         if (mWhenTrue == oldDest) {
             setWhenTrue(owner, newDest);
         }
@@ -106,12 +106,12 @@ public final class BaseBranchAction extends BaseTerminalAction implements Branch
     }
 
     @Override
-    BaseBranchAction copy() {
+    public BaseBranchAction copy() {
         return new BaseBranchAction(position(), mCondition, mWhenTrue, mWhenFalse);
     }
 
     @Override
-    boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
+    public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
         // TODO: This can cause a deep call stack.
 
         // Note that short-circuit && isn't used. Resolve as much as possible even when
@@ -122,7 +122,7 @@ public final class BaseBranchAction extends BaseTerminalAction implements Branch
     }
 
     @Override
-    void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+    public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
         mCondition.trackBlockLocalSource(map);
     }
 }

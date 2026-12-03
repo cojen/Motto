@@ -46,17 +46,17 @@ public final class BaseThrowAction extends BaseTerminalAction implements ThrowAc
     }
 
     @Override
-    BaseThrowAction copy() {
+    public BaseThrowAction copy() {
         return this;
     }
 
     @Override
-    boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
+    public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
         return mException.resolve(expected, oldVersion, newVersion);
     }
 
     @Override
-    void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+    public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
         mException.trackBlockLocalSource(map);
     }
 }

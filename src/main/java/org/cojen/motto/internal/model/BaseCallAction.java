@@ -63,7 +63,7 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
     }
 
     @Override
-    final boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
+    public final boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
         boolean result = mOutput.resolve(expected, oldVersion, newVersion);
 
         for (BaseBinding input : mInputs) {
@@ -74,7 +74,7 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
     }
 
     @Override
-    final void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+    public final void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
         for (BaseBinding input : mInputs) {
             input.trackBlockLocalSource(map);
         }
@@ -95,7 +95,7 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
         }
 
         @Override
-        BaseCallAction.Direct copy() {
+        public BaseCallAction.Direct copy() {
             return new BaseCallAction.Direct(position(), mCallable, mOutput, mInputs);
         }
     }
@@ -118,7 +118,7 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
         }
 
         @Override
-        BaseCallAction.New copy() {
+        public BaseCallAction.New copy() {
             return new BaseCallAction.New(position(), mCallable, mOutput, mInputs);
         }
     }
@@ -140,7 +140,7 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
         }
 
         @Override
-        BaseCallAction.Virtual copy() {
+        public BaseCallAction.Virtual copy() {
             return new BaseCallAction.Virtual(position(), mCallable, mOutput, mInputs);
         }
     }
