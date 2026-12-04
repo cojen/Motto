@@ -17,7 +17,6 @@
 package org.cojen.motto.internal.model;
 
 import org.cojen.motto.model.TerminalAction;
-import org.cojen.motto.model.TerminatedBlockException;
 
 /**
  * 
@@ -29,10 +28,5 @@ public abstract sealed class BaseTerminalAction extends PositionedAction impleme
 {
     BaseTerminalAction(int position) {
         super(position);
-    }
-
-    @Override
-    public final void nextAction(BaseAction action) {
-        throw new TerminatedBlockException();
     }
 }

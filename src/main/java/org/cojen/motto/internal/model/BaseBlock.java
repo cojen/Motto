@@ -800,8 +800,10 @@ public final class BaseBlock implements Block {
 
         if (last == null) {
             mFirstAction = action;
+        } else if (last instanceof FlowAction flow) {
+            flow.next = action;
         } else {
-            last.nextAction(action);
+            throw new TerminatedBlockException();
         }
 
         action.addPredecessors(this);

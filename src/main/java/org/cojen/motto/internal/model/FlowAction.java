@@ -30,9 +30,4 @@ public abstract sealed class FlowAction extends PositionedAction
     FlowAction(int position) {
         super(position);
     }
-
-    @Override
-    public final void nextAction(BaseAction action) {
-        next = action;
-    }
 }
