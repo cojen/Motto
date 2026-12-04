@@ -52,7 +52,7 @@ import org.cojen.motto.runtime.Math;
  *
  * @author Brian S. O'Neill
  */
-public final class BaseBlock implements Block {
+public sealed class BaseBlock implements Block permits Junction {
     private static final ScopedValue<Supplier<BaseBlock>> CONTEXT = ScopedValue.newInstance();
 
     /**
@@ -117,16 +117,16 @@ public final class BaseBlock implements Block {
     }
 
     @Override
-    public int hashCode() {
+    public final int hashCode() {
         return mHashCode;
     }
 
     @Override
-    public void forEach(Consumer<? super Action> consumer) {
+    public final void forEach(Consumer<? super Action> consumer) {
         baseForEach(consumer);
     }
 
-    void baseForEach(Consumer<? super BaseAction> consumer) {
+    final void baseForEach(Consumer<? super BaseAction> consumer) {
         BaseAction action = mFirstAction;
 
         while (action != null) {
@@ -145,7 +145,7 @@ public final class BaseBlock implements Block {
         return baseIterator();
     }
 
-    Iterator<BaseAction> baseIterator() {
+    final Iterator<BaseAction> baseIterator() {
         BaseAction action = mFirstAction;
 
         return new Iterator<>() {
@@ -173,22 +173,35 @@ public final class BaseBlock implements Block {
     }
 
     @Override
-    public boolean isTerminated() {
-        return mLastAction instanceof TerminalAction;
+    public final boolean isTerminated() {
+        boolean acquired = env().acquire();
+        try {
+            return activeBlock().mLastAction instanceof TerminalAction;
+        } finally {
+            env().release(acquired);
+        }
     }
 
     @Override
-    public boolean isFullyTerminated() {
-        return isFullyTerminated(this, new SimpleSet<>());
+    public final boolean isFullyTerminated() {
+        boolean acquired = env().acquire();
+        try {
+            BaseBlock block = activeBlock();
+            return block.mLastAction instanceof TerminalAction
+                || isFullyTerminated(block, new SimpleSet<>());
+        } finally {
+            env().release(acquired);
+        }
     }
 
+    /**
+     * The given block must be the active block. Caller must hold the env lock.
+     */
     private static boolean isFullyTerminated(BaseBlock block, SimpleSet<BaseBlock> visited) {
         while (true) {
-            if (visited.contains(block)) {
+            if (!visited.add(block)) {
                 return true;
             }
-
-            visited.add(block);
 
             BaseAction last = block.mLastAction;
 
@@ -210,16 +223,70 @@ public final class BaseBlock implements Block {
     }
 
     @Override
-    public BaseBlock merge() {
+    public final boolean merge() {
         boolean acquired = env().acquire();
         try {
-            return doMerge(this, null, new SimpleSet<>());
+            final BaseBlock block = activeBlock();
+
+            if (block.mLastAction instanceof TerminalAction) {
+                Junction junction = doMerge(block, null, new SimpleSet<>());
+                if (junction == null) {
+                    return false;
+                }
+                // When the last action is a Junction, this Block essentially becomes a
+                // delegate. Any methods which are adding actions or checking if actions can be
+                // added must use the block returned by activeBlock.
+                block.mLastAction = junction;
+            }
+
+            return true;
         } finally {
             env().release(acquired);
         }
     }
 
-    private BaseBlock doMerge(BaseBlock block, BaseBlock common, SimpleSet<BaseBlock> visited) {
+    /**
+     * The given block must be the active block. Caller must hold the env lock.
+     */
+    private Junction doMerge(BaseBlock block, Junction junction, SimpleSet<BaseBlock> visited) {
+        // Note: The block being processed can match the junction when following a path which
+        // was already merged.
+        while (block != junction && visited.add(block)) {
+            BaseAction last = block.mLastAction;
+
+            if ((last == null || !(last instanceof TerminalAction)) && !block.isReturnBlock()) {
+                if (junction == null) {
+                    // Use the context of the block that initiated the merge, not the block
+                    // participating in the merge.
+                    junction = new Junction(this.mContext);
+                }
+                block.jump(junction);
+                break;
+            }
+
+            if (last instanceof BaseJumpAction jump) {
+                block = jump.destination(); // tail call
+            } else if (last instanceof BaseBranchAction branch) {
+                junction = doMerge(branch.whenTrue(), junction, visited);
+                block = branch.whenFalse(); // tail call
+            } else {
+                break;
+            }
+        }
+
+        return junction;
+    }
+
+    public BaseBlock mergex() {
+        boolean acquired = env().acquire();
+        try {
+            return doMergex(this, null, new SimpleSet<>());
+        } finally {
+            env().release(acquired);
+        }
+    }
+
+    private BaseBlock doMergex(BaseBlock block, BaseBlock common, SimpleSet<BaseBlock> visited) {
         int version = this.mVersion;
 
         // Note: The block being processed can match the common block when following a path
@@ -228,9 +295,12 @@ public final class BaseBlock implements Block {
             // If merge is being called by the resolve method after a macro has been expanded,
             // all blocks it provided must have the old version in order for resolution to flow
             // through those blocks.
+            // FIXME: This defeats version checking.
+            /*
             if (block.mVersion != version) {
                 block.mVersion = version;
             }
+            */
 
             BaseAction last = block.mLastAction;
 
@@ -248,7 +318,7 @@ public final class BaseBlock implements Block {
             if (last instanceof BaseJumpAction jump) {
                 block = jump.destination(); // tail call
             } else if (last instanceof BaseBranchAction branch) {
-                common = doMerge(branch.whenTrue(), common, visited);
+                common = doMergex(branch.whenTrue(), common, visited);
                 block = branch.whenFalse(); // tail call
             } else {
                 break;
@@ -259,29 +329,29 @@ public final class BaseBlock implements Block {
     }
 
     @Override
-    public BaseBinding.Anonymous var(Type type) {
+    public final BaseBinding.Anonymous var(Type type) {
         return var((BaseType) type);
     }
 
-    public BaseBinding.Anonymous var(BaseType type) {
+    public final BaseBinding.Anonymous var(BaseType type) {
         return new BaseBinding.Anonymous(env(), type);
     }
 
     @Override
-    public BaseBinding.Local var(Type type, String name) {
+    public final BaseBinding.Local var(Type type, String name) {
         return var((BaseType) type, name);
     }
 
-    public BaseBinding.Local var(BaseType type, String name) {
+    public final BaseBinding.Local var(BaseType type, String name) {
         return name == null ? var(type) : new BaseBinding.Named(env(), type, name);
     }
 
     @Override
-    public void append(Action action) {
+    public final void append(Action action) {
         append((BaseAction) action);
     }
 
-    public void append(BaseAction action) {
+    public final void append(BaseAction action) {
         action = action.copy();
 
         if (action instanceof BaseJumpAction jump) {
@@ -292,22 +362,22 @@ public final class BaseBlock implements Block {
     }
 
     @Override
-    public void copy(Binding target, Object source) {
+    public final void copy(Binding target, Object source) {
         copy((BaseBinding) target, toBinding(source));
     }
 
-    public void copy(BaseBinding target, BaseBinding source) {
+    public final void copy(BaseBinding target, BaseBinding source) {
         if (target != source && !target.type().isVoid()) {
             addAction(new BaseCopyAction(mPosition, target, source));
         }
     }
 
     @Override
-    public void cast(Binding target, Object source) {
+    public final void cast(Binding target, Object source) {
         cast((BaseBinding) target, toBinding(source));
     }
 
-    public void cast(BaseBinding target, BaseBinding source) {
+    public final void cast(BaseBinding target, BaseBinding source) {
         if (target != source) {
             // FIXME: If cast isn't required (same type or can be widened), do a copy instead.
 
@@ -317,11 +387,11 @@ public final class BaseBlock implements Block {
     }
 
     @Override
-    public void convert(Binding target, Object source) {
+    public final void convert(Binding target, Object source) {
         convert((BaseBinding) target, toBinding(source));
     }
 
-    public void convert(BaseBinding target, BaseBinding source) {
+    public final void convert(BaseBinding target, BaseBinding source) {
         if (target != source) {
             // FIXME: If convert isn't required (same type or can be widened), do a copy instead.
 
@@ -331,11 +401,11 @@ public final class BaseBlock implements Block {
     }
 
     @Override
-    public BaseBinding callDirect(CallableItem callable, Object... inputs) {
+    public final BaseBinding callDirect(CallableItem callable, Object... inputs) {
         return callDirect((BaseCallableItem) callable, inputs);
     }
 
-    public BaseBinding callDirect(BaseCallableItem callable, Object[] inputs) {
+    public final BaseBinding callDirect(BaseCallableItem callable, Object[] inputs) {
         // FIXME: verify target and input types
 
         BaseBinding target = targetVar(callable);
@@ -346,15 +416,17 @@ public final class BaseBlock implements Block {
     }
 
     @Override
-    public BaseBinding callNew(CallableItem callable, Object... inputs) {
+    public final BaseBinding callNew(CallableItem callable, Object... inputs) {
         return callNew((BaseCallableItem) callable, inputs);
     }
 
-    public BaseBinding callNew(BaseCallableItem callable, Object... inputs) {
+    public final BaseBinding callNew(BaseCallableItem callable, Object... inputs) {
         return callNew(var(callable.signature().inputType().fieldType(0)), callable, inputs);
     }
 
-    public BaseBinding callNew(BaseBinding target, BaseCallableItem callable, Object... inputs) {
+    public final BaseBinding callNew(BaseBinding target, BaseCallableItem callable,
+                                     Object... inputs)
+    {
         // FIXME: verify target, "this" input, and other input types
 
         addAction(new BaseCallAction.New(mPosition, callable, target, toBindings(inputs)));
@@ -363,11 +435,11 @@ public final class BaseBlock implements Block {
     }
 
     @Override
-    public BaseBinding callVirtual(CallableItem callable, Object... inputs) {
+    public final BaseBinding callVirtual(CallableItem callable, Object... inputs) {
         return callVirtual((BaseCallableItem) callable, inputs);
     }
 
-    public BaseBinding callVirtual(BaseCallableItem callable, Object... inputs) {
+    public final BaseBinding callVirtual(BaseCallableItem callable, Object... inputs) {
         // FIXME: verify "this" input, and other input types
 
         BaseBinding target = targetVar(callable);
@@ -383,11 +455,11 @@ public final class BaseBlock implements Block {
     }
 
     @Override
-    public void yield(Object result) {
+    public final void yield(Object result) {
         this.yield(toBinding(result));
     }
 
-    public void yield(BaseBinding result) {
+    public final void yield(BaseBinding result) {
         BaseType conflict = mContext.assignResultAndJump(this, result);
 
         if (conflict != null) {
@@ -398,11 +470,11 @@ public final class BaseBlock implements Block {
     }
 
     @Override
-    public void jump(Block destination) {
+    public final void jump(Block destination) {
         jump((BaseBlock) destination);
     }
 
-    public void jump(BaseBlock destination) {
+    public final void jump(BaseBlock destination) {
         addJumpAction(new BaseJumpAction(mPosition, destination.skipAhead()));
     }
 
@@ -411,18 +483,20 @@ public final class BaseBlock implements Block {
         boolean acquired = env().acquire();
 
         try {
-            if (isTerminated()) {
+            final BaseBlock block = activeBlock();
+
+            if (block.mLastAction instanceof TerminalAction) {
                 throw new TerminatedBlockException();
             }
 
-            if (mFirstAction == null) {
+            if (block.mFirstAction == null) {
                 // If possible, update the predecessors to jump ahead to the given destination,
                 // skipping this simple block. The jump is still added to this block, in case
                 // it's reached later.
 
                 // FIXME: Cannot skip if the exception handlers don't match.
 
-                Object predecessors = mPredecessors;
+                Object predecessors = block.mPredecessors;
 
                 if (predecessors != null) {
                     if (predecessors instanceof BaseBlock pred) {
@@ -435,18 +509,18 @@ public final class BaseBlock implements Block {
                 }
             }
 
-            doAddAction(jump);
+            block.doAddAction(jump);
         } finally {
             env().release(acquired);
         }
     }
 
     @Override
-    public void branch(Binding condition, Block whenTrue, Block whenFalse) {
+    public final void branch(Binding condition, Block whenTrue, Block whenFalse) {
         branch((BaseBinding) condition, (BaseBlock) whenTrue, (BaseBlock) whenFalse);
     }
 
-    public void branch(BaseBinding condition, BaseBlock whenTrue, BaseBlock whenFalse) {
+    public final void branch(BaseBinding condition, BaseBlock whenTrue, BaseBlock whenFalse) {
         if (condition instanceof BaseBinding.Constant constant &&
             constant.value() instanceof Boolean b)
         {
@@ -466,30 +540,30 @@ public final class BaseBlock implements Block {
     }
 
     @Override
-    public void throw_(Object exception) {
+    public final void throw_(Object exception) {
         throw_(toBinding(exception));
     }
 
-    public void throw_(BaseBinding exception) {
+    public final void throw_(BaseBinding exception) {
         addAction(new BaseThrowAction(mPosition, exception));
     }
 
     @Override
-    public BaseBinding catch_(Type exceptionType, String varName, Block handler) {
+    public final BaseBinding catch_(Type exceptionType, String varName, Block handler) {
         return catch_((BaseType) exceptionType, varName, (BaseBlock) handler);
     }
 
-    public BaseBinding catch_(BaseType exceptionType, String varName, BaseBlock handler) {
+    public final BaseBinding catch_(BaseType exceptionType, String varName, BaseBlock handler) {
         // FIXME: catch; note that exception handling affects reachability
         throw null;
     }
 
     @Override
-    public BaseBinding arrayNew(ArrayType type, Object... dims) {
+    public final BaseBinding arrayNew(ArrayType type, Object... dims) {
         return arrayNew((BaseArrayType) type, dims);
     }
 
-    public BaseBinding arrayNew(BaseArrayType type, Object... dims) {
+    public final BaseBinding arrayNew(BaseArrayType type, Object... dims) {
         // FIXME: verify target and dimension types
 
         BaseBinding target = var(type);
@@ -500,11 +574,11 @@ public final class BaseBlock implements Block {
     }
 
     @Override
-    public BaseBinding arrayGet(Binding array, Object index) {
+    public final BaseBinding arrayGet(Binding array, Object index) {
         return arrayGet((BaseBinding) array, index);
     }
 
-    public BaseBinding arrayGet(BaseBinding array, Object index) {
+    public final BaseBinding arrayGet(BaseBinding array, Object index) {
         BaseBinding target = var(array.type().arrayElementType());
 
         addAction(new BaseArrayAction.Get(mPosition, array, target, toBinding(index)));
@@ -513,20 +587,20 @@ public final class BaseBlock implements Block {
     }
 
     @Override
-    public void arraySet(Binding array, Object index, Object value) {
+    public final void arraySet(Binding array, Object index, Object value) {
         arraySet((BaseBinding) array, index, value);
     }
 
-    public void arraySet(BaseBinding array, Object index, Object value) {
+    public final void arraySet(BaseBinding array, Object index, Object value) {
         addAction(new BaseArrayAction.Set(mPosition, array, toBinding(index), toBinding(value)));
     }
 
     @Override
-    public BaseBinding tupleNew(TupleType type, Object... inputs) {
+    public final BaseBinding tupleNew(TupleType type, Object... inputs) {
         return tupleNew((BaseTupleType) type, inputs);
     }
 
-    public BaseBinding tupleNew(BaseTupleType type, Object... inputs) {
+    public final BaseBinding tupleNew(BaseTupleType type, Object... inputs) {
         // FIXME: verify target and input types
 
         BaseBinding target = var(type);
@@ -537,127 +611,127 @@ public final class BaseBlock implements Block {
     }
 
     @Override
-    public BaseBinding tupleGet(Binding tuple, Binding index) {
+    public final BaseBinding tupleGet(Binding tuple, Binding index) {
         // FIXME: Check if binding is an int/long/String. Check if constant. Must define
         // methods in the tuple class for doing runtime lookup.
         throw null;
     }
 
     @Override
-    public BaseBinding tupleGet(Binding tuple, int index) {
+    public final BaseBinding tupleGet(Binding tuple, int index) {
         // FIXME: throw IndexOutOfBoundsException if index is wrong.
         throw null;
     }
 
     @Override
-    public void tupleSet(Binding tuple, Binding index, Object value) {
+    public final void tupleSet(Binding tuple, Binding index, Object value) {
         // FIXME: Check if binding is an int/long/String...
         throw null;
     }
 
     @Override
-    public void tupleSet(Binding tuple, int index, Object value) {
+    public final void tupleSet(Binding tuple, int index, Object value) {
         // FIXME: throw IndexOutOfBoundsException if index is wrong.
         throw null;
     }
 
     @Override
-    public BaseBinding add(Object input1, Object input2) {
+    public final BaseBinding add(Object input1, Object input2) {
         return mathOp("add", input1, input2);
     }
 
     @Override
-    public BaseBinding sub(Object input1, Object input2) {
+    public final BaseBinding sub(Object input1, Object input2) {
         return mathOp("sub", input1, input2);
     }
 
     @Override
-    public BaseBinding mul(Object input1, Object input2) {
+    public final BaseBinding mul(Object input1, Object input2) {
         return mathOp("mul", input1, input2);
     }
 
     @Override
-    public BaseBinding div(Object input1, Object input2) {
+    public final BaseBinding div(Object input1, Object input2) {
         return mathOp("div", input1, input2);
     }
 
     @Override
-    public BaseBinding rem(Object input1, Object input2) {
+    public final BaseBinding rem(Object input1, Object input2) {
         return mathOp("rem", input1, input2);
     }
 
     @Override
-    public BaseBinding shl(Object input1, Object input2) {
+    public final BaseBinding shl(Object input1, Object input2) {
         return mathOp("shl", input1, input2);
     }
 
     @Override
-    public BaseBinding shr(Object input1, Object input2) {
+    public final BaseBinding shr(Object input1, Object input2) {
         return mathOp("shr", input1, input2);
     }
 
     @Override
-    public BaseBinding ushr(Object input1, Object input2) {
+    public final BaseBinding ushr(Object input1, Object input2) {
         return mathOp("ushr", input1, input2);
     }
 
     @Override
-    public BaseBinding and(Object input1, Object input2) {
+    public final BaseBinding and(Object input1, Object input2) {
         return mathOp("and", input1, input2);
     }
 
     @Override
-    public BaseBinding or(Object input1, Object input2) {
+    public final BaseBinding or(Object input1, Object input2) {
         return mathOp("or", input1, input2);
     }
 
     @Override
-    public BaseBinding xor(Object input1, Object input2) {
+    public final BaseBinding xor(Object input1, Object input2) {
         return mathOp("xor", input1, input2);
     }
 
     @Override
-    public BaseBinding eq(Object input1, Object input2) {
+    public final BaseBinding eq(Object input1, Object input2) {
         return mathOp("eq", input1, input2);
     }
 
     @Override
-    public BaseBinding ne(Object input1, Object input2) {
+    public final BaseBinding ne(Object input1, Object input2) {
         return mathOp("ne", input1, input2);
     }
 
     @Override
-    public BaseBinding lt(Object input1, Object input2) {
+    public final BaseBinding lt(Object input1, Object input2) {
         return mathOp("lt", input1, input2);
     }
 
     @Override
-    public BaseBinding ge(Object input1, Object input2) {
+    public final BaseBinding ge(Object input1, Object input2) {
         return mathOp("ge", input1, input2);
     }
 
     @Override
-    public BaseBinding gt(Object input1, Object input2) {
+    public final BaseBinding gt(Object input1, Object input2) {
         return mathOp("gt", input1, input2);
     }
 
     @Override
-    public BaseBinding le(Object input1, Object input2) {
+    public final BaseBinding le(Object input1, Object input2) {
         return mathOp("le", input1, input2);
     }
 
     @Override
-    public BaseBinding neg(Object input) {
+    public final BaseBinding neg(Object input) {
         return mathOp("neg", input);
     }
 
     @Override
-    public BaseBinding com(Object input) {
+    public final BaseBinding com(Object input) {
         return mathOp("com", input);
     }
 
     @Override
-    public BaseBinding not(Object input) {
+    public final BaseBinding not(Object input) {
         return mathOp("not", input);
     }
 
@@ -747,11 +821,11 @@ public final class BaseBlock implements Block {
     /**
      * Returns the non-null context the Block belongs to.
      */
-    public BlockContext context() {
+    public final BlockContext context() {
         return mContext;
     }
 
-    CompilationEnv env() {
+    final CompilationEnv env() {
         return mContext.env();
     }
 
@@ -759,42 +833,45 @@ public final class BaseBlock implements Block {
      * Returns true if this block is the result block of its context, and the result is
      * expected to be returned from a callable.
      */
-    public boolean isReturnBlock() {
+    public final boolean isReturnBlock() {
         return mContext.isReturnBlock(this);
     }
 
-    public boolean isEmpty() {
+    public final boolean isEmpty() {
         return mFirstAction == null;
     }
 
     /**
      * Define a source code position to be associated with newly appended actions.
      */
-    public void sourcePosition(int position) {
+    public final void sourcePosition(int position) {
         mPosition = position;
     }
 
     /**
      * Define a source code position to be associated with newly appended actions.
      */
-    public void sourcePosition(int line, int column) {
+    public final void sourcePosition(int line, int column) {
         sourcePosition(BaseAction.encodePosition(line, column));
     }
 
-    int firstSourcePosition() {
+    final int firstSourcePosition() {
         BaseAction first = mFirstAction;
         return first == null ? mPosition : first.position();
     }
 
-    private void addAction(BaseAction action) {
+    final void addAction(BaseAction action) {
         boolean acquired = env().acquire();
         try {
-            doAddAction(action);
+            activeBlock().doAddAction(action);
         } finally {
             env().release(acquired);
         }
     }
 
+    /**
+     * This block must be the active block. Caller must hold the env lock.
+     */
     private void doAddAction(BaseAction action) {
         BaseAction last = mLastAction;
 
@@ -809,6 +886,47 @@ public final class BaseBlock implements Block {
         action.addPredecessors(this);
 
         mLastAction = action;
+    }
+
+    /**
+     * Returns this block, unless the last action is a junction, in which case it returns the
+     * active block of the junction.
+     *
+     * <p>Caller must hold the env lock.
+     */
+    private BaseBlock activeBlock() {
+        BaseAction last = mLastAction;
+
+        if (last == null || !(last instanceof Junction junction)) {
+            // This block doesn't end in a junction, and so it's still active.
+            return this;
+        }
+
+        last = junction.lastAction();
+
+        if (last == null || !(last instanceof Junction active)) {
+            // The junction at the end of this block is still active.
+            return junction;
+        }
+
+        // Follow the junction path to find the active one.
+
+        while (true) {
+            last = active.lastAction();
+            if (last == null || !(last instanceof Junction next)) {
+                // Found it.
+                break;
+            }
+            active = next;
+        }
+
+        // Update the junction references so that the path doesn't need to be travsersed again.
+
+        for (BaseBlock b = this; (last = b.mLastAction) != active; b = (BaseBlock) last) {
+            b.mLastAction = active;
+        }
+
+        return active;
     }
 
     /**
@@ -896,7 +1014,7 @@ public final class BaseBlock implements Block {
                     continue;
                 }
 
-                BaseBlock exit = expanded.merge();
+                BaseBlock exit = expanded.mergex();
 
                 if (exit == null) {
                     if (next == null) {
@@ -1019,16 +1137,16 @@ public final class BaseBlock implements Block {
         throw new IllegalStateException();
     }
 
-    BaseAction firstAction() {
+    final BaseAction firstAction() {
         return mFirstAction;
     }
 
-    BaseAction lastAction() {
+    final BaseAction lastAction() {
         return mLastAction;
     }
 
     @SuppressWarnings("unchecked")
-    void addPredecessor(BaseBlock predecessor) {
+    final void addPredecessor(BaseBlock predecessor) {
         boolean acquired = env().acquire();
 
         try {
@@ -1051,7 +1169,7 @@ public final class BaseBlock implements Block {
         }
     }
 
-    void removePredecessor(BaseBlock predecessor) {
+    final void removePredecessor(BaseBlock predecessor) {
         boolean acquired = env().acquire();
 
         try {
@@ -1069,7 +1187,7 @@ public final class BaseBlock implements Block {
         }
     }
 
-    int numPredecessors() {
+    final int numPredecessors() {
         Object predecessors = mPredecessors;
         if (predecessors == null) {
             return 0;
@@ -1083,7 +1201,7 @@ public final class BaseBlock implements Block {
     /**
      * @throws AssertionError if the number of predecessors is less than 1
      */
-    boolean isReachedOnce() {
+    final boolean isReachedOnce() {
         int num = numPredecessors();
         if (num > 1) {
             return false;
@@ -1098,7 +1216,7 @@ public final class BaseBlock implements Block {
      * Returns the immediate dominator for this block, which is only valid after computeIdom
      * has been called from the entry block.
      */
-    BaseBlock idom() {
+    final BaseBlock idom() {
         return mIdom;
     }
 
@@ -1108,7 +1226,7 @@ public final class BaseBlock implements Block {
      * likely invalid. This method must be called again to recompute them.
      */
     @SuppressWarnings("unchecked")
-    void computeIdom() {
+    final void computeIdom() {
         // From: "A Simple, Fast Dominance Algorithm" by Keith D. Cooper, Timothy J. Harvey,
         // and Ken Kennedy.
 

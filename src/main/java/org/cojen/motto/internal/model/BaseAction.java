@@ -27,7 +27,7 @@ import org.cojen.motto.model.Action;
  *
  * @author Brian S. O'Neill
  */
-public abstract sealed interface BaseAction extends Action permits PositionedAction {
+public abstract sealed interface BaseAction extends Action permits PositionedAction, Junction {
     <R> R accept(ActionVisitor<R> visitor);
 
     @Override

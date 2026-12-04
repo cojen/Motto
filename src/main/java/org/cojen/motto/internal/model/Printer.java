@@ -291,6 +291,12 @@ final class Printer implements ActionVisitor<Object> {
         throw null;
     }
 
+    @Override
+    public Object visit(Junction action) {
+        // FIXME: visit Junction
+        throw null;
+    }
+
     private int blockId(BaseBlock block) {
         return mBlockIdMap.computeIfAbsent(block, k -> mBlockIdMap.size() + 1);
     }

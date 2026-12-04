@@ -534,6 +534,12 @@ final class CodeGenerator implements ActionVisitor<BaseAction>, Comparator<BaseB
         throw null;
     }
 
+    @Override
+    public BaseAction visit(Junction action) {
+        // FIXME: Do nothing? Throw UnsupportedOperationException? AssertionError?
+        throw null;
+    }
+
     private CompilationEnv env() {
         return mNewClass.env();
     }

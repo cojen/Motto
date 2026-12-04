@@ -45,13 +45,14 @@ public sealed interface Block extends Iterable<Action> permits BaseBlock {
     public boolean isFullyTerminated();
 
     /**
-     * Terminates all non-terminated execution paths reachable from this block by jumping to a
-     * new common block. If all paths are terminated, then no merge is possible, and instead
-     * null is returned.
+     * If this block is terminated, then terminate all non-terminated execution paths reachable
+     * from this block by jumping to a common junction. If this block is fully terminated, then
+     * a merge isn't possible, and so false is returned.
      *
-     * @return a new block if the merge succeeded
+     * @return true if the merge succeeded or if the block wasn't already terminated and so no
+     * merge was necessary
      */
-    public Block merge();
+    public boolean merge();
 
     /**
      * Return a new anonymous local variable binding which is visible to all actions within the
