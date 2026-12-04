@@ -21,6 +21,7 @@ import java.util.Map;
 import org.cojen.motto.internal.compiler.CompilationEnv;
 
 import org.cojen.motto.model.Action;
+import org.cojen.motto.model.TerminatedBlockException;
 
 /**
  * 
@@ -43,6 +44,13 @@ public abstract sealed interface BaseAction extends Action permits PositionedAct
     default int position() {
         return 0;
     }
+
+    /**
+     * Assign the next action after this one.
+     *
+     * @throws TerminatedBlockException if this action doesn't flow to another
+     */
+    void nextAction(BaseAction action);
 
     /**
      * If this is a jump or branch action, then it calls addPredecessor on the destination
