@@ -46,13 +46,15 @@ public sealed interface Block extends Iterable<Action> permits BaseBlock {
 
     /**
      * If this block is terminated, then terminate all non-terminated execution paths reachable
-     * from this block by jumping to a common junction. If this block is fully terminated, then
-     * a merge isn't possible, and so false is returned.
+     * from this block by jumping to a new common junction block. As a convenience, this block
+     * will delegate to the junction block, but iteration over this block doesn't delegate.
      *
-     * @return true if the merge succeeded or if the block wasn't already terminated and so no
-     * merge was necessary
+     * <p>A merge isn't performed when this block isn't terminated, or if it's fully
+     * terminated. In both of these cases, this block is returned.
+     *
+     * @return a new junction block or else this block if no merge was performed
      */
-    public boolean merge();
+    public Block merge();
 
     /**
      * Return a new anonymous local variable binding which is visible to all actions within the

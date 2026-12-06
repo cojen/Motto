@@ -223,23 +223,23 @@ public sealed class BaseBlock implements Block permits Junction {
     }
 
     @Override
-    public final boolean merge() {
+    public final BaseBlock merge() {
         boolean acquired = env().acquire();
         try {
             final BaseBlock block = activeBlock();
 
             if (block.mLastAction instanceof TerminalAction) {
                 Junction junction = doMerge(block, null, new SimpleSet<>());
-                if (junction == null) {
-                    return false;
+                if (junction != null) {
+                    // When the last action is a Junction, this Block essentially becomes a
+                    // delegate. Any methods which are adding actions or checking if actions
+                    // can be added must use the block returned by activeBlock.
+                    block.mLastAction = junction;
+                    return junction;
                 }
-                // When the last action is a Junction, this Block essentially becomes a
-                // delegate. Any methods which are adding actions or checking if actions can be
-                // added must use the block returned by activeBlock.
-                block.mLastAction = junction;
             }
 
-            return true;
+            return this;
         } finally {
             env().release(acquired);
         }
@@ -356,6 +356,8 @@ public sealed class BaseBlock implements Block permits Junction {
 
         if (action instanceof BaseJumpAction jump) {
             addJumpAction(jump);
+        } else if (action instanceof Junction) {
+            throw new IllegalArgumentException();
         } else {
             addAction(action);
         }
