@@ -35,6 +35,11 @@ public sealed interface Block extends Iterable<Action> permits BaseBlock {
     }
 
     /**
+     * Returns true if this block has no actions.
+     */
+    public boolean isEmpty();
+
+    /**
      * Returns true if this block is terminated, and so no actions can be appended to it.
      */
     public boolean isTerminated();

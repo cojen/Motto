@@ -173,6 +173,11 @@ public sealed class BaseBlock implements Block permits Junction {
     }
 
     @Override
+    public final boolean isEmpty() {
+        return mFirstAction == null;
+    }
+
+    @Override
     public final boolean isTerminated() {
         boolean acquired = env().acquire();
         try {
@@ -835,10 +840,6 @@ public sealed class BaseBlock implements Block permits Junction {
      */
     public final boolean isReturnBlock() {
         return mContext.isReturnBlock(this);
-    }
-
-    public final boolean isEmpty() {
-        return mFirstAction == null;
     }
 
     /**
