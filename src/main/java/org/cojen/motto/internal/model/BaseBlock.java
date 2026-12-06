@@ -356,8 +356,6 @@ public sealed class BaseBlock implements Block permits Junction {
 
         if (action instanceof BaseJumpAction jump) {
             addJumpAction(jump);
-        } else if (action instanceof Junction) {
-            throw new IllegalArgumentException();
         } else {
             addAction(action);
         }
