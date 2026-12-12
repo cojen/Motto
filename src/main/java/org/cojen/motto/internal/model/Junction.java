@@ -42,15 +42,19 @@ final class Junction extends BaseBlock implements BaseAction {
     }
 
     @Override
-    public Junction copy() {
-        // Junction instances should never be appended via the public API. See BaseBlock.append.
+    public Junction rebuild(Map<Object, Object> copied) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-        // FIXME
-        throw null;
+    public Junction doRebuild(Map<Object, Object> copied) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public Junction copy() {
+        // Junction instances should never be appended via the public API. See BaseBlock.append.
+        throw new UnsupportedOperationException();
     }
 
     @Override

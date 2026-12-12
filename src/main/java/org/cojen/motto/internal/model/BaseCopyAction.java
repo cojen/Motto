@@ -43,6 +43,11 @@ public final class BaseCopyAction extends FlowAction implements CopyAction {
     }
 
     @Override
+    public BaseCopyAction doRebuild(Map<Object, Object> copied) {
+        return new BaseCopyAction(position(), mTarget.rebuild(copied), mSource.rebuild(copied));
+    }
+
+    @Override
     public BaseBinding target() {
         return mTarget;
     }
@@ -55,14 +60,6 @@ public final class BaseCopyAction extends FlowAction implements CopyAction {
     @Override
     public BaseCopyAction copy() {
         return new BaseCopyAction(position(), mTarget, mSource);
-    }
-
-    @Override
-    public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-        // Note that short-circuit && isn't used. Resolve as much as possible even when
-        // recompilation is required.
-        return mTarget.resolve(expected, oldVersion, newVersion)
-            & mSource.resolve(expected, oldVersion, newVersion);
     }
 
     @Override

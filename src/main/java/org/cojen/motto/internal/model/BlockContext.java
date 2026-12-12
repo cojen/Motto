@@ -16,6 +16,8 @@
 
 package org.cojen.motto.internal.model;
 
+import java.util.Map;
+
 import org.cojen.motto.internal.compiler.CompilationEnv;
 
 /**
@@ -23,16 +25,41 @@ import org.cojen.motto.internal.compiler.CompilationEnv;
  *
  * @author Brian S. O'Neill
  */
-public abstract sealed class BlockContext {
+public abstract sealed class BlockContext implements Rebuildable {
     private final CompilationEnv mEnv;
-    private final BaseBlock mResultBlock;
     private final BaseBinding mResultBinding;
+    private final BaseBlock mResultBlock;
 
     public BlockContext(CompilationEnv env, BaseType resultType) {
         mEnv = env;
         mResultBinding = new BaseBinding.Anonymous(env, resultType);
         mResultBlock = new BaseBlock(this);
     }
+
+    /**
+     * Constructor used by doRebuild.
+     */
+    protected BlockContext(BlockContext context, Map<Object, Object> copied) {
+        mEnv = context.mEnv;
+        mResultBinding = context.mResultBinding.rebuild(copied);
+        mResultBlock = new BaseBlock(this);
+    }
+
+    @Override
+    public BlockContext rebuild(Map<Object, Object> copied) {
+        var copy = (BlockContext) copied.get(this);
+
+        if (copy == null) {
+            copy = doRebuild(copied);
+            copied.put(this, copy);
+            mResultBlock.rebuildInto(copy.mResultBlock, copied);
+        }
+
+        return copy;
+    }
+
+    @Override
+    public abstract BlockContext doRebuild(Map<Object, Object> copied);
 
     final CompilationEnv env() {
         return mEnv;
@@ -83,7 +110,16 @@ public abstract sealed class BlockContext {
         public Yield(CompilationEnv env, BaseType resultType) {
             super(env, resultType);
         }
-        
+
+        private Yield(BlockContext context, Map<Object, Object> copied) {
+            super(context, copied);
+        }
+
+        @Override
+        public Yield doRebuild(Map<Object, Object> copied) {
+            return new Yield(this, copied);
+        }
+
         @Override
         public boolean isReturnBlock(BaseBlock block) {
             return false;
@@ -97,7 +133,16 @@ public abstract sealed class BlockContext {
         public Return(CompilationEnv env, BaseType resultType) {
             super(env, resultType);
         }
-        
+
+        private Return(BlockContext context, Map<Object, Object> copied) {
+            super(context, copied);
+        }
+
+        @Override
+        public Return doRebuild(Map<Object, Object> copied) {
+            return new Return(this, copied);
+        }
+
         @Override
         public boolean isReturnBlock(BaseBlock block) {
             return block == resultBlock();

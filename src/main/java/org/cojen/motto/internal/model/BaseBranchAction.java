@@ -47,6 +47,12 @@ public final class BaseBranchAction extends BaseTerminalAction implements Branch
     }
 
     @Override
+    public BaseBranchAction doRebuild(Map<Object, Object> copied) {
+        return new BaseBranchAction(position(), mCondition.rebuild(copied),
+                                    mWhenTrue.rebuild(copied), mWhenFalse.rebuild(copied));
+    }
+
+    @Override
     public BaseBinding condition() {
         return mCondition;
     }
@@ -108,17 +114,6 @@ public final class BaseBranchAction extends BaseTerminalAction implements Branch
     @Override
     public BaseBranchAction copy() {
         return new BaseBranchAction(position(), mCondition, mWhenTrue, mWhenFalse);
-    }
-
-    @Override
-    public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-        // TODO: This can cause a deep call stack.
-
-        // Note that short-circuit && isn't used. Resolve as much as possible even when
-        // recompilation is required.
-        return mCondition.resolve(expected, oldVersion, newVersion)
-            & mWhenTrue.resolve(expected, oldVersion, newVersion)
-            & mWhenFalse.resolve(expected, oldVersion, newVersion);
     }
 
     @Override

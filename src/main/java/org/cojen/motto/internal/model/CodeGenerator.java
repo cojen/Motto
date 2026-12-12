@@ -88,11 +88,6 @@ final class CodeGenerator implements ActionVisitor<BaseAction>, Comparator<BaseB
             return;
         }
 
-        if (!code.resolve()) {
-            // Will need to recompile the file and try again later.
-            env().recompile();
-        }
-
         buildBlockStateMap(code);
 
         mNumVisitLater = 0;

@@ -691,6 +691,27 @@ public abstract sealed class BaseClassTypeItem extends BaseItem
         return innerClassesMap().get(name);
     }
 
+    /**
+     * Rebuilds all of the code in this class and all inner classes, recursively.
+     *
+     * @see BaseBlock#rebuildCode
+     */
+    public final void rebuildCode() {
+        for (Map<BaseCallSignature, BaseCallableItem> map : mMethodMap.values()) {
+            for (BaseCallableItem callable : map.values()) {
+                callable.rebuildCode();
+            }
+        }
+
+        for (BaseCallableItem callable : mConstructorMap.values()) {
+            callable.rebuildCode();
+        }
+
+        for (BaseClassTypeItem clazz : mInnerClassesMap.values()) {
+            clazz.rebuildCode();
+        }
+    }
+
     @Override
     public final boolean isArray() {
         return false;

@@ -51,6 +51,12 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         }
 
         @Override
+        public BaseArrayAction.New doRebuild(Map<Object, Object> copied) {
+            return new BaseArrayAction.New(position(), mType, mOutput.rebuild(copied),
+                                           BaseBinding.rebuild(mDimensions, copied));
+        }
+
+        @Override
         public BaseArrayType type() {
             return mType;
         }
@@ -73,17 +79,6 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         @Override
         public BaseArrayAction.New copy() {
             return new BaseArrayAction.New(position(), mType, mOutput, mDimensions);
-        }
-
-        @Override
-        public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            boolean result = mOutput.resolve(expected, oldVersion, newVersion);
-
-            for (BaseBinding dim : mDimensions) {
-                result &= dim.resolve(expected, oldVersion, newVersion);
-            }
-
-            return result;
         }
 
         @Override
@@ -114,6 +109,12 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         }
 
         @Override
+        public BaseArrayAction.Get doRebuild(Map<Object, Object> copied) {
+            return new BaseArrayAction.Get(position(), mArray.rebuild(copied),
+                                           mOutput.rebuild(copied), mIndex.rebuild(copied));
+        }
+
+        @Override
         public BaseBinding array() {
             return mArray;
         }
@@ -131,15 +132,6 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         @Override
         public BaseArrayAction.Get copy() {
             return new BaseArrayAction.Get(position(), mArray, mOutput, mIndex);
-        }
-
-        @Override
-        public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            // Note that short-circuit && isn't used. Resolve as much as possible even when
-            // recompilation is required.
-            return mArray.resolve(expected, oldVersion, newVersion)
-                & mOutput.resolve(expected, oldVersion, newVersion)
-                & mIndex.resolve(expected, oldVersion, newVersion);
         }
 
         @Override
@@ -168,6 +160,12 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         }
 
         @Override
+        public BaseArrayAction.Set doRebuild(Map<Object, Object> copied) {
+            return new BaseArrayAction.Set(position(), mArray.rebuild(copied),
+                                           mIndex.rebuild(copied), mValue.rebuild(copied));
+        }
+
+        @Override
         public BaseBinding array() {
             return mArray;
         }
@@ -185,15 +183,6 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         @Override
         public BaseArrayAction.Set copy() {
             return new BaseArrayAction.Set(position(), mArray, mIndex, mValue);
-        }
-
-        @Override
-        public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            // Note that short-circuit && isn't used. Resolve as much as possible even when
-            // recompilation is required.
-            return mArray.resolve(expected, oldVersion, newVersion)
-                & mIndex.resolve(expected, oldVersion, newVersion)
-                & mValue.resolve(expected, oldVersion, newVersion);
         }
 
         @Override

@@ -35,8 +35,26 @@ import org.cojen.motto.internal.util.InternSet;
  *
  * @author Brian S. O'Neill
  */
-public abstract sealed class BaseBinding implements Binding {
+public abstract sealed class BaseBinding implements Binding, Rebuildable {
     static final BaseBinding[] EMPTY = new BaseBinding[0];
+
+    @Override
+    public BaseBinding rebuild(Map<Object, Object> copied) {
+        return (BaseBinding) Rebuildable.super.rebuild(copied);
+    }
+
+    @Override
+    public abstract BaseBinding doRebuild(Map<Object, Object> copied);
+
+    public static BaseBinding[] rebuild(BaseBinding[] bindings, Map<Object, Object> copied) {
+        if (bindings.length != 0) {
+            bindings = bindings.clone();
+            for (int i=0; i<bindings.length; i++) {
+                bindings[i] = bindings[i].rebuild(copied);
+            }
+        }
+        return bindings;
+    }
 
     @Override
     public abstract BaseType type();
@@ -45,11 +63,6 @@ public abstract sealed class BaseBinding implements Binding {
      * Returns the environment the binding belongs to, or null if not applicable.
      */
     abstract CompilationEnv env();
-
-    /**
-     * @see BaseBlock#resolve
-     */
-    abstract boolean resolve(CompilationEnv expected, int oldVersion, int newVersion);
 
     /**
      * If this is an anonymous binding or if it accesses any, then map.putIfAbsent(anonymous,
@@ -102,6 +115,16 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public Void rebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
+        public Void doRebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
         public BaseType type() {
             return BaseVoidType.THE;
         }
@@ -109,11 +132,6 @@ public abstract sealed class BaseBinding implements Binding {
         @Override
         CompilationEnv env() {
             return null;
-        }
-
-        @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            return true;
         }
     }
 
@@ -124,6 +142,16 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public Null rebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
+        public Null doRebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
         public BaseType type() {
             return BaseNullType.THE;
         }
@@ -131,11 +159,6 @@ public abstract sealed class BaseBinding implements Binding {
         @Override
         CompilationEnv env() {
             return null;
-        }
-
-        @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            return true;
         }
     }
 
@@ -153,6 +176,16 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public Constant rebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
+        public Constant doRebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
         public BaseType type() {
             return mType;
         }
@@ -160,11 +193,6 @@ public abstract sealed class BaseBinding implements Binding {
         @Override
         CompilationEnv env() {
             return null;
-        }
-
-        @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            return true;
         }
 
         public Object value() {
@@ -272,6 +300,20 @@ public abstract sealed class BaseBinding implements Binding {
             mMerge = merge;
         }
 
+        private Branch(BaseBinding value, BaseBlock truePath, BaseBlock falsePath, BaseBlock merge)
+        {
+            mValue = value;
+            mTruePath = truePath;
+            mFalsePath = falsePath;
+            mMerge = merge;
+        }
+
+        @Override
+        public Branch doRebuild(Map<Object, Object> copied) {
+            return new Branch(mValue.rebuild(copied), mTruePath.rebuild(copied),
+                              mFalsePath.rebuild(copied), mMerge.rebuild(copied));
+        }
+
         @Override
         public BaseType type() {
             return mValue.type();
@@ -280,16 +322,6 @@ public abstract sealed class BaseBinding implements Binding {
         @Override
         CompilationEnv env() {
             return mMerge.env();
-        }
-
-        @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            // Note that short-circuit && isn't used. Resolve as much as possible even when
-            // recompilation is required.
-            return mValue.resolve(expected, oldVersion, newVersion)
-                & mTruePath.resolve(expected, oldVersion, newVersion)
-                & mFalsePath.resolve(expected, oldVersion, newVersion)
-                & mMerge.resolve(expected, oldVersion, newVersion);
         }
 
         @Override
@@ -339,6 +371,16 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public StaticField rebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
+        public StaticField doRebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
         public BaseType type() {
             return mField.type();
         }
@@ -346,11 +388,6 @@ public abstract sealed class BaseBinding implements Binding {
         @Override
         CompilationEnv env() {
             return null;
-        }
-
-        @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            return true;
         }
 
         @Override
@@ -392,6 +429,11 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public InstanceField doRebuild(Map<Object, Object> copied) {
+            return new InstanceField(mInstance.rebuild(copied), mField);
+        }
+
+        @Override
         public BaseType type() {
             return mField.type();
         }
@@ -399,11 +441,6 @@ public abstract sealed class BaseBinding implements Binding {
         @Override
         CompilationEnv env() {
             return mInstance.env();
-        }
-
-        @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            return mInstance.resolve(expected, oldVersion, newVersion);
         }
 
         @Override
@@ -441,6 +478,11 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public ArrayLength doRebuild(Map<Object, Object> copied) {
+            return new ArrayLength(mInstance.rebuild(copied));
+        }
+
+        @Override
         public BaseType type() {
             return BaseIntType.THE;
         }
@@ -448,11 +490,6 @@ public abstract sealed class BaseBinding implements Binding {
         @Override
         CompilationEnv env() {
             return mInstance.env();
-        }
-
-        @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            return mInstance.resolve(expected, oldVersion, newVersion);
         }
 
         @Override
@@ -490,6 +527,16 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public ClassLiteral rebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
+        public ClassLiteral doRebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
         public BaseType type() {
             return LoadedClass.classFrom(Class.class);
         }
@@ -497,11 +544,6 @@ public abstract sealed class BaseBinding implements Binding {
         @Override
         CompilationEnv env() {
             return null;
-        }
-
-        @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            return true;
         }
 
         @Override
@@ -550,6 +592,11 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public TupleField doRebuild(Map<Object, Object> copied) {
+            return new TupleField(mTuple.rebuild(copied), mIndex);
+        }
+
+        @Override
         public BaseType type() {
             return tupleType().fieldType(mIndex);
         }
@@ -557,11 +604,6 @@ public abstract sealed class BaseBinding implements Binding {
         @Override
         CompilationEnv env() {
             return mTuple.env();
-        }
-
-        @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            return mTuple.resolve(expected, oldVersion, newVersion);
         }
 
         @Override
@@ -618,17 +660,6 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
-        final boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            BaseBlock.checkEnv(mEnv, expected);
-
-            if (BaseBlock.checkVersion(mVersion, oldVersion, newVersion)) {
-                mVersion = newVersion;
-            }
-
-            return true;
-        }
-
-        @Override
         public boolean isModifiable() {
             return true;
         }
@@ -672,6 +703,11 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public Named doRebuild(Map<Object, Object> copied) {
+            return new Named(env(), mName, mType);
+        }
+
+        @Override
         public final String name() {
             return mName;
         }
@@ -695,6 +731,11 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public Parameter doRebuild(Map<Object, Object> copied) {
+            return new Parameter(env(), mType, mName, mIndex);
+        }
+
+        @Override
         public int index() {
             return mIndex;
         }
@@ -712,6 +753,11 @@ public abstract sealed class BaseBinding implements Binding {
          */
         public Anonymous(CompilationEnv env, BaseType type) {
             super(env, type);
+        }
+
+        @Override
+        public Anonymous doRebuild(Map<Object, Object> copied) {
+            return new Anonymous(env(), mType);
         }
 
         @Override
@@ -764,6 +810,11 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public Captured doRebuild(Map<Object, Object> copied) {
+            return new Captured(mEnv, mCallable, mType, mName);
+        }
+
+        @Override
         public BaseType type() {
             return mType;
         }
@@ -771,12 +822,6 @@ public abstract sealed class BaseBinding implements Binding {
         @Override
         CompilationEnv env() {
             return mEnv;
-        }
-
-        @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            BaseBlock.checkEnv(mEnv, expected);
-            return true;
         }
 
         @Override
@@ -806,8 +851,17 @@ public abstract sealed class BaseBinding implements Binding {
         private final BaseCodeType mType;
 
         public CodeBinding(BaseBlock entry, BaseType resultType) {
+            this(entry, BaseCodeType.from(resultType));
+        }
+
+        private CodeBinding(BaseBlock entry, BaseCodeType type) {
             mEntry = entry;
-            mType = BaseCodeType.from(resultType);
+            mType = type;
+        }
+
+        @Override
+        public CodeBinding doRebuild(Map<Object, Object> copied) {
+            return new CodeBinding(mEntry.rebuild(copied), mType);
         }
 
         @Override
@@ -818,11 +872,6 @@ public abstract sealed class BaseBinding implements Binding {
         @Override
         CompilationEnv env() {
             return mEntry.env();
-        }
-
-        @Override
-        boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            return mEntry.resolve(expected, oldVersion, newVersion);
         }
 
         public BaseBlock entry() {

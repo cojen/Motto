@@ -53,6 +53,12 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         }
 
         @Override
+        public BaseTupleAction.New doRebuild(Map<Object, Object> copied) {
+            return new BaseTupleAction.New(position(), mType, mOutput.rebuild(copied),
+                                           BaseBinding.rebuild(mInputs, copied));
+        }
+
+        @Override
         public BaseTupleType type() {
             return mType;
         }
@@ -75,17 +81,6 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         @Override
         public BaseTupleAction.New copy() {
             return new BaseTupleAction.New(position(), mType, mOutput, mInputs);
-        }
-
-        @Override
-        public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            boolean result = mOutput.resolve(expected, oldVersion, newVersion);
-
-            for (BaseBinding input : mInputs) {
-                result &= input.resolve(expected, oldVersion, newVersion);
-            }
-
-            return result;
         }
 
         @Override
@@ -120,6 +115,12 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         }
 
         @Override
+        public BaseTupleAction.Get doRebuild(Map<Object, Object> copied) {
+            return new BaseTupleAction.Get(position(), mTuple.rebuild(copied),
+                                           mOutput.rebuild(copied), mIndex.rebuild(copied));
+        }
+
+        @Override
         public BaseBinding tuple() {
             return mTuple;
         }
@@ -137,15 +138,6 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         @Override
         public BaseTupleAction.Get copy() {
             return new BaseTupleAction.Get(position(), mTuple, mOutput, mIndex);
-        }
-
-        @Override
-        public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            // Note that short-circuit && isn't used. Resolve as much as possible even when
-            // recompilation is required.
-            return mTuple.resolve(expected, oldVersion, newVersion)
-                & mOutput.resolve(expected, oldVersion, newVersion)
-                & mIndex.resolve(expected, oldVersion, newVersion);
         }
 
         @Override
@@ -178,6 +170,12 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         }
 
         @Override
+        public BaseTupleAction.Set doRebuild(Map<Object, Object> copied) {
+            return new BaseTupleAction.Set(position(), mTuple.rebuild(copied),
+                                           mIndex.rebuild(copied), mValue.rebuild(copied));
+        }
+
+        @Override
         public BaseBinding tuple() {
             return mTuple;
         }
@@ -195,15 +193,6 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         @Override
         public BaseTupleAction.Set copy() {
             return new BaseTupleAction.Set(position(), mTuple, mIndex, mValue);
-        }
-
-        @Override
-        public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-            // Note that short-circuit && isn't used. Resolve as much as possible even when
-            // recompilation is required.
-            return mTuple.resolve(expected, oldVersion, newVersion)
-                & mIndex.resolve(expected, oldVersion, newVersion)
-                & mValue.resolve(expected, oldVersion, newVersion);
         }
 
         @Override

@@ -41,6 +41,11 @@ public final class BaseThrowAction extends BaseTerminalAction implements ThrowAc
     }
 
     @Override
+    public BaseThrowAction doRebuild(Map<Object, Object> copied) {
+        return new BaseThrowAction(position(), mException.rebuild(copied));
+    }
+
+    @Override
     public BaseBinding exception() {
         return mException;
     }
@@ -48,11 +53,6 @@ public final class BaseThrowAction extends BaseTerminalAction implements ThrowAc
     @Override
     public BaseThrowAction copy() {
         return this;
-    }
-
-    @Override
-    public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-        return mException.resolve(expected, oldVersion, newVersion);
     }
 
     @Override

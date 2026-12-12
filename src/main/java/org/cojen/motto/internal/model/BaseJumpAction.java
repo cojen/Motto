@@ -42,6 +42,11 @@ public final class BaseJumpAction extends BaseTerminalAction implements JumpActi
     }
 
     @Override
+    public BaseJumpAction doRebuild(Map<Object, Object> copied) {
+        return new BaseJumpAction(position(), mDestination.rebuild(copied));
+    }
+
+    @Override
     public BaseBlock destination() {
         return mDestination;
     }
@@ -77,12 +82,6 @@ public final class BaseJumpAction extends BaseTerminalAction implements JumpActi
     @Override
     public BaseJumpAction copy() {
         return new BaseJumpAction(position(), mDestination);
-    }
-
-    @Override
-    public boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-        // TODO: This can cause a deep call stack.
-        return mDestination.resolve(expected, oldVersion, newVersion);
     }
 
     @Override

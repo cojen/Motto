@@ -27,8 +27,19 @@ import org.cojen.motto.model.Action;
  *
  * @author Brian S. O'Neill
  */
-public abstract sealed interface BaseAction extends Action permits PositionedAction, Junction {
+public abstract sealed interface BaseAction extends Action, Rebuildable
+    permits PositionedAction, Junction
+{
     <R> R accept(ActionVisitor<R> visitor);
+
+    @Override
+    default BaseAction rebuild(Map<Object, Object> copied) {
+        // Actions aren't shared, and so there's no reason to store copies in the map.
+        return doRebuild(copied);
+    }
+
+    @Override
+    abstract BaseAction doRebuild(Map<Object, Object> copied);
 
     @Override
     default int line() {
@@ -74,11 +85,6 @@ public abstract sealed interface BaseAction extends Action permits PositionedAct
      * Return a shallow copy of this action, unless it's a singleton.
      */
     BaseAction copy();
-
-    /**
-     * @see BaseBlock#resolve
-     */
-    boolean resolve(CompilationEnv expected, int oldVersion, int newVersion);
 
     /**
      * For each binding used by this action, calls BaseBinding#trackBlockLocalSource or

@@ -19,6 +19,7 @@ package org.cojen.motto.internal.model;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -52,7 +53,7 @@ import org.cojen.motto.runtime.Math;
  *
  * @author Brian S. O'Neill
  */
-public sealed class BaseBlock implements Block permits Junction {
+public sealed class BaseBlock implements Block, Rebuildable permits Junction {
     private static final ScopedValue<Supplier<BaseBlock>> CONTEXT = ScopedValue.newInstance();
 
     /**
@@ -100,8 +101,6 @@ public sealed class BaseBlock implements Block permits Junction {
 
     // Can be null, a BaseBlock, or a SimpleSet<BaseBlock>.
     private Object mPredecessors;
-
-    private int mVersion;
 
     // Postorder ordinal, starting with 0.
     private int mOrdinal;
@@ -282,57 +281,6 @@ public sealed class BaseBlock implements Block permits Junction {
         return junction;
     }
 
-    public BaseBlock mergex() {
-        boolean acquired = env().acquire();
-        try {
-            return doMergex(this, null, new SimpleSet<>());
-        } finally {
-            env().release(acquired);
-        }
-    }
-
-    private BaseBlock doMergex(BaseBlock block, BaseBlock common, SimpleSet<BaseBlock> visited) {
-        int version = this.mVersion;
-
-        // Note: The block being processed can match the common block when following a path
-        // which was already merged.
-        while (block != common && visited.add(block)) {
-            // If merge is being called by the resolve method after a macro has been expanded,
-            // all blocks it provided must have the old version in order for resolution to flow
-            // through those blocks.
-            // FIXME: This defeats version checking.
-            /*
-            if (block.mVersion != version) {
-                block.mVersion = version;
-            }
-            */
-
-            BaseAction last = block.mLastAction;
-
-            if ((last == null || !(last instanceof TerminalAction)) && !block.isReturnBlock()) {
-                if (common == null) {
-                    // Use the context of the block that initiated the merge, not the block
-                    // participating in the merge.
-                    common = new BaseBlock(this.mContext);
-                    common.mVersion = version;
-                }
-                block.jump(common);
-                break;
-            }
-
-            if (last instanceof BaseJumpAction jump) {
-                block = jump.destination(); // tail call
-            } else if (last instanceof BaseBranchAction branch) {
-                common = doMergex(branch.whenTrue(), common, visited);
-                block = branch.whenFalse(); // tail call
-            } else {
-                break;
-            }
-        }
-
-        return common;
-    }
-
     @Override
     public final BaseBinding.Anonymous var(Type type) {
         return var((BaseType) type);
@@ -357,13 +305,31 @@ public sealed class BaseBlock implements Block permits Junction {
     }
 
     public final void append(BaseAction action) {
-        action = action.copy();
+        doAppend(action.copy());
+    }
 
+    private void doAppend(BaseAction action) {
         if (action instanceof BaseJumpAction jump) {
             addJumpAction(jump);
-        } else {
-            addAction(action);
+            return;
         }
+
+        if (action instanceof BaseCallAction call) {
+            BaseCallableItem callable = call.callable();
+            if (callable.isMacro()) {
+                BaseBlock expanded = tryExpandMacroCall(callable, (Object[]) call.inputs());
+                if (expanded != null) {
+                    // FIXME: If block has no predecessors, then extract the actions? It just
+                    // avoids an extra jump step, that's all. The block returned by a macro
+                    // isn't supposed to be re-used, and so the optimization should be safe.
+                    jump(expanded);
+                    merge();
+                    return;
+                }
+            }
+        }
+
+        addAction(action);
     }
 
     @Override
@@ -415,6 +381,15 @@ public sealed class BaseBlock implements Block permits Junction {
 
         BaseBinding target = targetVar(callable);
 
+        if (callable.isMacro()) {
+            BaseBlock expanded = tryExpandMacroCall(callable, inputs);
+            if (expanded != null) {
+                // FIXME
+                System.out.println("expanded: " + callable.signature().name() + ", " + expanded);
+                throw null;
+            }
+        }
+
         addAction(new BaseCallAction.Direct(mPosition, callable, target, toBindings(inputs)));
 
         return target;
@@ -448,6 +423,8 @@ public sealed class BaseBlock implements Block permits Junction {
         // FIXME: verify "this" input, and other input types
 
         BaseBinding target = targetVar(callable);
+
+        // FIXME: macro
 
         addAction(new BaseCallAction.Virtual(mPosition, callable, target, toBindings(inputs)));
 
@@ -824,6 +801,60 @@ public sealed class BaseBlock implements Block permits Junction {
     }
 
     /**
+     * Fully rebuilds the contents of this block as if it had been created from scratch against
+     * the same CompilationEnv. As a side-effect of rebuilding, macros are expanded whenever
+     * possible. If not, the CompilationEnv.recompile() method is called. Another side-effect
+     * is that junctions aren't preserved, although new junctions might be created as a result
+     * of macro expansion.
+     */
+    public final BaseBlock rebuild() {
+        return rebuild(new HashMap<Object, Object>());
+    }
+
+    @Override
+    public BaseBlock rebuild(Map<Object, Object> copied) {
+        var copy = (BaseBlock) copied.get(this);
+        
+        if (copy == null) {
+            copy = new BaseBlock(mContext.rebuild(copied));
+            copy.mPosition = mPosition;
+            rebuildInto(copy, copied);
+        }
+
+        return copy;
+    }
+
+    /**
+     * Rebuilds the actions of this block and adds them to the given block.
+     */
+    void rebuildInto(BaseBlock copy, Map<Object, Object> copied) {
+        // Must store the copy before rebuilding actions, because they can cycle back.
+        if (copied.putIfAbsent(this, copy) != null) {
+            // Already rebuilt.
+            return;
+        }
+
+        BaseAction action = mFirstAction;
+
+        while (action != null && !(action instanceof Junction)) {
+            copy.doAppend(action.rebuild(copied));
+
+            if (action instanceof FlowAction flow) {
+                action = flow.next;
+            } else {
+                break;
+            }
+        }
+    }
+
+    @Override
+    public BaseBlock doRebuild(Map<Object, Object> copied) {
+        // This method should only be called by the default rebuild method, but it's been
+        // overridden above.
+        throw new UnsupportedOperationException();
+    }
+
+    /**
      * Returns the non-null context the Block belongs to.
      */
     public final BlockContext context() {
@@ -942,135 +973,27 @@ public sealed class BaseBlock implements Block permits Junction {
     }
 
     /**
-     * Resolves a block by expanding macros and verifying that they produce valid blocks and
-     * bindings. Macro expansion is recursive, and when resolve is finished, no macro calls
-     * remain.
+     * Tries to expand a macro call, returning the entry block. If expansion isn't possible
+     * because the macro hasn't been compiled yet, then the CompilationEnv.recompile() method
+     * is called as a side-effect.
      *
-     * <p>Macros are expanded "depth first", meaning that when a macro is called, it will never
-     * see macro calls unless the macro hasn't been compiled yet. The macro is permitted to
-     * return a block which calls macros, but resolve is called on the block, and so those
-     * macro calls will be expanded.
-     *
-     * <p>If a call is made to a macro which hasn't been fully compiled, then expansion is
-     * partial, and false is returned. The code generated by the incomplete portions will throw
-     * UnresolvedMacroException when called again.
-     *
-     * @return false if recompilation is required
-     * @throws IllegalStateException if resolution fails
+     * @param callable must be a macro call
+     * @return null if expansion failed
      */
-    public boolean resolve() {
-        CompilationEnv env = env();
-        boolean acquired = env.acquire();
-        try {
-            return resolve(env, mVersion, env.nextResolveVersion());
-        } finally {
-            env.release(acquired);
-        }
-    }
-
-    boolean resolve(CompilationEnv expected, int oldVersion, int newVersion) {
-        return resolve(this, expected, oldVersion, newVersion);
-    }
-
-    private static boolean resolve(BaseBlock block, CompilationEnv expected,
-                                   int oldVersion, int newVersion)
-    {
-        boolean result = true;
-
-        while (true) {
-            checkEnv(block.env(), expected);
-
-            if (!checkVersion(block.mVersion, oldVersion, newVersion)) {
-                return result;
-            }
-
-            block.mVersion = newVersion;
-
-            BaseAction action = block.mFirstAction;
-            FlowAction prev = null;
-
-            while (action != null) {
-                result &= action.resolve(expected, oldVersion, newVersion);
-
-                if (!(action instanceof FlowAction flow)) {
-                    return result;
-                }
-
-                BaseAction next = flow.next;
-
-                if (!(flow instanceof BaseCallAction call) || !call.callable().isMacro()) {
-                    prev = flow;
-                    action = next;
-                    continue;
-                }
-
-                BaseBlock expanded = block.expandMacroCall(call, oldVersion);
-
-                if (expanded == null) {
-                    // Recompilation is required. CodeGenerator will see the macro call and
-                    // will generate code to throw an UnresolvedMacroException instead.
-                    result = false;
-                    prev = call;
-                    action = next;
-                    continue;
-                }
-
-                BaseBlock exit = expanded.mergex();
-
-                if (exit == null) {
-                    if (next == null) {
-                        return result;
-                    }
-
-                    // FIXME: report a proper exception
-                    throw new IllegalStateException
-                        ("unreachable; line=" + next.line() + ", column=" + next.column());
-                }
-
-                // FIXME: copy the result to the call output (merge must handle the inferred
-                // stuff)
-
-                if (next != null) {
-                    // Move the remaining actions to the exit block, which should be empty.
-                    // Note that adjusting predecessors is only applicable to actions which
-                    // have block destinations, thus they are terminal and can only be last.
-                    BaseAction last = block.mLastAction;
-                    exit.mFirstAction = next;
-                    exit.mLastAction = last;
-                    last.removePredecessors(block);
-                    last.addPredecessors(exit);
-                }
-
-                // Detach the macro call and the remaining actions from this block, and then
-                // jump to the expanded block. This also completes the move step from above.
-                block.mLastAction = prev;
-                block.addJumpAction(new BaseJumpAction(0, expanded));
-
-                // Continue resolving in the expanded block.
-                block = expanded;
-
-                break;
-            }
-        }
-    }
-
-    /**
-     * @return an entry block or else return null if recompilation is required
-     */
-    private BaseBlock expandMacroCall(BaseCallAction call, int oldVersion) {
-        BaseCallableItem callable = call.callable();
+    private BaseBlock tryExpandMacroCall(BaseCallableItem callable, Object... inputs) {
         MethodHandle impl = callable.findMacroImpl(env());
 
         if (impl == null) {
-            // The macro hasn't been compiled yet.
+            // The macro hasn't been compiled yet, and so the file will need to be recompiled.
+            env().recompile();
             return null;
         }
 
         Class<?> macroImpl = MethodHandles.publicLookup().revealDirect(impl).getDeclaringClass();
 
-        var params = new Object[call.numInputs()];
+        var params = new Object[inputs.length];
         for (int i=0; i<params.length; i++) {
-            Object input = call.input(i);
+            Object input = inputs[i];
             if (input instanceof BaseBinding.CodeBinding cb) {
                 input = cb.entry();
             }
@@ -1087,9 +1010,7 @@ public sealed class BaseBlock implements Block permits Junction {
 
         Supplier<BaseBlock> factory = () -> {
             var newBlock = new BaseBlock(context);
-            // Use the old version to ensure that macro result is resolved too.
-            newBlock.mVersion = oldVersion;
-            newBlock.sourcePosition(call.position());
+            newBlock.sourcePosition(mPosition);
             return newBlock;
         };
 
@@ -1115,27 +1036,6 @@ public sealed class BaseBlock implements Block permits Junction {
         }
 
         return block;
-    }
-
-    static void checkEnv(CompilationEnv env, CompilationEnv expected) {
-        if (env != expected) {
-            // FIXME: use a better exception
-            throw new IllegalStateException();
-        }
-    }
-
-    /**
-     * @return false if already resolved
-     */
-    static boolean checkVersion(int version, int oldVersion, int newVersion) {
-        if (version == newVersion) {
-            return false;
-        }
-        if (version == oldVersion) {
-            return true;
-        }
-        // FIXME: use a better exception
-        throw new IllegalStateException();
     }
 
     final BaseAction firstAction() {

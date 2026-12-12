@@ -68,7 +68,13 @@ final class Printer implements ActionVisitor<Object> {
             return;
         }
 
-        println("block " + blockId(block));
+        BlockContext context = block.context();
+        BaseBinding resultBinding = context.resultBinding();
+        String contextType = context instanceof BlockContext.Return ? "return" : "yield";
+
+        println("block " + blockId(block) + " (" + contextType + " result: " +
+                resultBinding.type().displayName() + ' ' +
+                toString(resultBinding) + ')');
 
         Iterator<BaseAction> it = block.baseIterator();
         BaseAction action = null;
@@ -87,11 +93,12 @@ final class Printer implements ActionVisitor<Object> {
         }
 
         if (!(action instanceof BaseTerminalAction)) {
-            BaseBinding result = block.context().resultBinding();
-            if (result.type().isVoid()) {
-                println("    return");
+            if (block != context.resultBlock()) {
+                println("    <unterminated>");
+            } else if (resultBinding.type().isVoid()) {
+                println("    " + contextType);
             } else {
-                println("    return " + toString(result));
+                println("    " + contextType + ' ' + toString(resultBinding));
             }
         }
     }
