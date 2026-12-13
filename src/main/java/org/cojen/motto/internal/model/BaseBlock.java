@@ -319,9 +319,6 @@ public sealed class BaseBlock implements Block, Rebuildable permits Junction {
             if (callable.isMacro()) {
                 BaseBlock expanded = tryExpandMacroCall(callable, (Object[]) call.inputs());
                 if (expanded != null) {
-                    // FIXME: If block has no predecessors, then extract the actions? It just
-                    // avoids an extra jump step, that's all. The block returned by a macro
-                    // isn't supposed to be re-used, and so the optimization should be safe.
                     jump(expanded);
                     merge();
                     return;
@@ -952,7 +949,7 @@ public sealed class BaseBlock implements Block, Rebuildable permits Junction {
             active = next;
         }
 
-        // Update the junction references so that the path doesn't need to be travsersed again.
+        // Update the junction references so that the path doesn't need to be traversed again.
 
         for (BaseBlock b = this; (last = b.mLastAction) != active; b = (BaseBlock) last) {
             b.mLastAction = active;
