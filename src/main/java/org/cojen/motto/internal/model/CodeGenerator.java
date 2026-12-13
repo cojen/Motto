@@ -26,8 +26,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 
-import java.util.function.Supplier;
-
 import org.cojen.maker.Label;
 import org.cojen.maker.Maker;
 import org.cojen.maker.MethodMaker;

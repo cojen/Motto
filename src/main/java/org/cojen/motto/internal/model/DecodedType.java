@@ -131,7 +131,7 @@ public abstract sealed class DecodedType implements EncodableType {
                 default -> {
                     throw new IllegalStateException();
                 }
-            };
+            }
 
             return org.cojen.maker.Type.from(clazz);
         }

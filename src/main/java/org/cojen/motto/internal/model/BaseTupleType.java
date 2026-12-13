@@ -24,15 +24,10 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
 
-import java.util.function.Supplier;
-
 import java.util.stream.Stream;
 
-import org.cojen.motto.model.ClassTypeItem;
 import org.cojen.motto.model.FieldItem;
 import org.cojen.motto.model.Item;
-import org.cojen.motto.model.ObjectType;
-import org.cojen.motto.model.Path;
 import org.cojen.motto.model.TupleType;
 import org.cojen.motto.model.Type;
 

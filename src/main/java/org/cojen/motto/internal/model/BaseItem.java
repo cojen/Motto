@@ -214,7 +214,7 @@ public abstract sealed class BaseItem implements Item
     /**
      * @throws UnsupportedOperationException if local inner classes aren't supported
      */
-    private static final String captureMethodName(BaseItem item) {
+    private static String captureMethodName(BaseItem item) {
         while (true) {
             if (item instanceof BaseCallableItem callable) {
                 return callable.signature().name();

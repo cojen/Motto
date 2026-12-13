@@ -17,7 +17,7 @@
 package org.cojen.motto.internal.parser;
 
 /**
- * Special exception to abort tokenizing or parsing when the call stack is deep or it's
+ * Special exception to abort tokenizing or parsing when the call stack is deep, or it's
  * inconvenient to report a special error state. Abort exceptions must never escape the
  * tokenizer or parser.
  *

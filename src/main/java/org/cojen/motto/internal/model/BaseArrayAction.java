@@ -19,8 +19,6 @@ package org.cojen.motto.internal.model;
 import java.util.Map;
 import java.util.Objects;
 
-import org.cojen.motto.internal.compiler.CompilationEnv;
-
 import org.cojen.motto.model.ArrayAction;
 
 /**

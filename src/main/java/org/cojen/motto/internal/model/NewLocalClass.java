@@ -18,8 +18,6 @@ package org.cojen.motto.internal.model;
 
 import java.util.Set;
 
-import org.cojen.maker.ClassMaker;
-
 import org.cojen.motto.internal.compiler.CompilationEnv;
 
 /**

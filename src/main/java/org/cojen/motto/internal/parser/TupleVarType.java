@@ -25,7 +25,6 @@ import org.cojen.motto.internal.model.BaseClassTypeItem;
 import org.cojen.motto.internal.model.BaseItem;
 import org.cojen.motto.internal.model.BaseTupleType;
 import org.cojen.motto.internal.model.BaseType;
-import org.cojen.motto.internal.model.BaseUnspecifiedType;
 import org.cojen.motto.internal.model.Modifiers;
 
 /**

@@ -19,8 +19,6 @@ package org.cojen.motto.internal.model;
 import java.util.Iterator;
 import java.util.Map;
 
-import org.cojen.motto.internal.compiler.CompilationEnv;
-
 /**
  * Defines a pseudo action resulting from a block merge operation. When a block ends in a
  * junction, the block is physically terminated, but it's not necessarily actually terminated.

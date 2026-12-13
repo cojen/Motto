@@ -638,8 +638,6 @@ public abstract sealed class BaseBinding implements Binding, Rebuildable {
         private final CompilationEnv mEnv;
         final BaseType mType;
 
-        private int mVersion;
-
         /**
          * @param env required
          * @param type required

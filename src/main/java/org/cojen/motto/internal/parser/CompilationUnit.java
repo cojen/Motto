@@ -16,8 +16,6 @@
 
 package org.cojen.motto.internal.parser;
 
-import java.io.File;
-
 import java.util.List;
 
 import org.cojen.motto.internal.model.BasePath;
