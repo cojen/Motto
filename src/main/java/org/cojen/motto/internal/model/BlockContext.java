@@ -16,64 +16,53 @@
 
 package org.cojen.motto.internal.model;
 
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.VarHandle;
+import java.util.Map;
+
+import org.cojen.motto.internal.compiler.CompilationEnv;
 
 /**
  * Tracks the result for a block of code.
  *
  * @author Brian S. O'Neill
  */
-public abstract sealed class BlockContext {
-    private static final VarHandle cOwnerHandle;
-
-    static {
-        try {
-            var lookup = MethodHandles.lookup();
-            cOwnerHandle = lookup.findVarHandle(BlockContext.class, "mOwner", Thread.class);
-        } catch (Throwable e) {
-            throw new ExceptionInInitializerError(e);
-        }
-    }
-
-    private final BaseBlock mResultBlock;
+public abstract sealed class BlockContext implements Rebuildable {
+    private final CompilationEnv mEnv;
     private final BaseBinding mResultBinding;
+    private final BaseBlock mResultBlock;
 
-    private volatile Thread mOwner;
-
-    public BlockContext(BaseType resultType) {
-        mResultBinding = new BaseBinding.Anonymous(this, resultType);
+    public BlockContext(CompilationEnv env, BaseType resultType) {
+        mEnv = env;
+        mResultBinding = new BaseBinding.Anonymous(env, resultType);
         mResultBlock = new BaseBlock(this);
     }
 
     /**
-     * Acquire ownership of the BlockContext, for the current thread. This is a simple kind of
-     * reentrant lock which doesn't have a queue.
-     *
-     * @return true if acquired for the first time
-     * @throws IllegalStateException if owned by another thread
+     * Constructor used by doRebuild.
      */
-    public final boolean acquire() {
-        Thread current = Thread.currentThread();
-        Object result = cOwnerHandle.compareAndExchange(this, null, current);
-        if (result == null) {
-            return true;
-        }
-        if (result == current) {
-            return false;
-        }
-        throw new IllegalStateException("access is owned by another thread");
+    protected BlockContext(BlockContext context, Map<Object, Object> copied) {
+        mEnv = context.mEnv;
+        mResultBinding = context.mResultBinding.rebuild(copied);
+        mResultBlock = new BaseBlock(this);
     }
 
-    /**
-     * Release ownership of the BlockContext.
-     *
-     * @param wasAcquired pass true to actually release
-     */
-    public final void release(boolean wasAcquired) {
-        if (wasAcquired) {
-            mOwner = null;
+    @Override
+    public BlockContext rebuild(Map<Object, Object> copied) {
+        var copy = (BlockContext) copied.get(this);
+
+        if (copy == null) {
+            copy = doRebuild(copied);
+            copied.put(this, copy);
+            mResultBlock.rebuildInto(copy.mResultBlock, copied);
         }
+
+        return copy;
+    }
+
+    @Override
+    public abstract BlockContext doRebuild(Map<Object, Object> copied);
+
+    final CompilationEnv env() {
+        return mEnv;
     }
 
     /**
@@ -118,10 +107,19 @@ public abstract sealed class BlockContext {
      * Defines a context which doesn't generate a return instruction.
      */
     public static final class Yield extends BlockContext {
-        public Yield(BaseType resultType) {
-            super(resultType);
+        public Yield(CompilationEnv env, BaseType resultType) {
+            super(env, resultType);
         }
-        
+
+        private Yield(BlockContext context, Map<Object, Object> copied) {
+            super(context, copied);
+        }
+
+        @Override
+        public Yield doRebuild(Map<Object, Object> copied) {
+            return new Yield(this, copied);
+        }
+
         @Override
         public boolean isReturnBlock(BaseBlock block) {
             return false;
@@ -132,10 +130,19 @@ public abstract sealed class BlockContext {
      * Defines a context which should generate a return instruction.
      */
     public static final class Return extends BlockContext {
-        public Return(BaseType resultType) {
-            super(resultType);
+        public Return(CompilationEnv env, BaseType resultType) {
+            super(env, resultType);
         }
-        
+
+        private Return(BlockContext context, Map<Object, Object> copied) {
+            super(context, copied);
+        }
+
+        @Override
+        public Return doRebuild(Map<Object, Object> copied) {
+            return new Return(this, copied);
+        }
+
         @Override
         public boolean isReturnBlock(BaseBlock block) {
             return block == resultBlock();

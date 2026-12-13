@@ -18,6 +18,8 @@ package org.cojen.motto.internal.model;
 
 import java.util.HashMap;
 
+import org.cojen.motto.internal.compiler.CompilationEnv;
+
 import org.cojen.motto.internal.util.SimpleSet;
 
 /**
@@ -26,7 +28,6 @@ import org.cojen.motto.internal.util.SimpleSet;
  * @author Brian S. O'Neill
  */
 public final class CapturedSet {
-    private final BlockContext mContext;
     private final BaseCallableItem mCallable;
 
     // Maps variable names declared in the callable to bindings for captured variables.
@@ -35,8 +36,7 @@ public final class CapturedSet {
     // Set of local inner classes which use the captured variables of this CapturedSet.
     private final SimpleSet<NewLocalClass> mUsedBy;
 
-    public CapturedSet(BlockContext context, BaseCallableItem callable) {
-        mContext = context;
+    public CapturedSet(BaseCallableItem callable) {
         mCallable = callable;
         mCapturedMap = new HashMap<>(4);
         mUsedBy = new SimpleSet<>();
@@ -45,13 +45,15 @@ public final class CapturedSet {
     /**
      * @throws IllegalStateException if already captured and the type doesn't match
      */
-    public BaseBinding.Captured capture(BaseType type, String name, NewLocalClass usedBy) {
+    public BaseBinding.Captured capture(CompilationEnv env,
+                                        BaseType type, String name, NewLocalClass usedBy)
+    {
         var map = mCapturedMap;
 
         BaseBinding.Captured captured = map.get(name);
 
         if (captured == null) {
-            captured = new BaseBinding.Captured(mContext, mCallable, type, name);
+            captured = new BaseBinding.Captured(env, mCallable, type, name);
             map.put(name, captured);
         } else if (!type.equals(captured.type())) {
             throw new IllegalStateException();

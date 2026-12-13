@@ -26,6 +26,8 @@ import java.util.Objects;
 
 import org.cojen.motto.model.Binding;
 
+import org.cojen.motto.internal.compiler.CompilationEnv;
+
 import org.cojen.motto.internal.util.InternSet;
 
 /**
@@ -33,16 +35,34 @@ import org.cojen.motto.internal.util.InternSet;
  *
  * @author Brian S. O'Neill
  */
-public abstract sealed class BaseBinding implements Binding {
+public abstract sealed class BaseBinding implements Binding, Rebuildable {
     static final BaseBinding[] EMPTY = new BaseBinding[0];
+
+    @Override
+    public BaseBinding rebuild(Map<Object, Object> copied) {
+        return (BaseBinding) Rebuildable.super.rebuild(copied);
+    }
+
+    @Override
+    public abstract BaseBinding doRebuild(Map<Object, Object> copied);
+
+    public static BaseBinding[] rebuild(BaseBinding[] bindings, Map<Object, Object> copied) {
+        if (bindings.length != 0) {
+            bindings = bindings.clone();
+            for (int i=0; i<bindings.length; i++) {
+                bindings[i] = bindings[i].rebuild(copied);
+            }
+        }
+        return bindings;
+    }
 
     @Override
     public abstract BaseType type();
 
     /**
-     * Returns the context the binding belongs to, or null if not applicable.
+     * Returns the environment the binding belongs to, or null if not applicable.
      */
-    abstract BlockContext context();
+    abstract CompilationEnv env();
 
     /**
      * If this is an anonymous binding or if it accesses any, then map.putIfAbsent(anonymous,
@@ -95,12 +115,22 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public Void rebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
+        public Void doRebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
         public BaseType type() {
             return BaseVoidType.THE;
         }
 
         @Override
-        BlockContext context() {
+        CompilationEnv env() {
             return null;
         }
     }
@@ -112,12 +142,22 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public Null rebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
+        public Null doRebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
         public BaseType type() {
             return BaseNullType.THE;
         }
 
         @Override
-        BlockContext context() {
+        CompilationEnv env() {
             return null;
         }
     }
@@ -136,12 +176,22 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public Constant rebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
+        public Constant doRebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
         public BaseType type() {
             return mType;
         }
 
         @Override
-        BlockContext context() {
+        CompilationEnv env() {
             return null;
         }
 
@@ -236,7 +286,7 @@ public abstract sealed class BaseBinding implements Binding {
                 throw new IllegalArgumentException();
             }
 
-            mValue = new BaseBinding.Anonymous(merge.context(), BaseBooleanType.THE);
+            mValue = new BaseBinding.Anonymous(merge.env(), BaseBooleanType.THE);
 
             truePath.copy(mValue, true);
             truePath.jump(merge);
@@ -250,14 +300,28 @@ public abstract sealed class BaseBinding implements Binding {
             mMerge = merge;
         }
 
+        private Branch(BaseBinding value, BaseBlock truePath, BaseBlock falsePath, BaseBlock merge)
+        {
+            mValue = value;
+            mTruePath = truePath;
+            mFalsePath = falsePath;
+            mMerge = merge;
+        }
+
+        @Override
+        public Branch doRebuild(Map<Object, Object> copied) {
+            return new Branch(mValue.rebuild(copied), mTruePath.rebuild(copied),
+                              mFalsePath.rebuild(copied), mMerge.rebuild(copied));
+        }
+
         @Override
         public BaseType type() {
             return mValue.type();
         }
 
         @Override
-        BlockContext context() {
-            return mMerge.context();
+        CompilationEnv env() {
+            return mMerge.env();
         }
 
         @Override
@@ -307,12 +371,22 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public StaticField rebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
+        public StaticField doRebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
         public BaseType type() {
             return mField.type();
         }
 
         @Override
-        BlockContext context() {
+        CompilationEnv env() {
             return null;
         }
 
@@ -355,13 +429,18 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public InstanceField doRebuild(Map<Object, Object> copied) {
+            return new InstanceField(mInstance.rebuild(copied), mField);
+        }
+
+        @Override
         public BaseType type() {
             return mField.type();
         }
 
         @Override
-        BlockContext context() {
-            return mInstance.context();
+        CompilationEnv env() {
+            return mInstance.env();
         }
 
         @Override
@@ -399,13 +478,18 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public ArrayLength doRebuild(Map<Object, Object> copied) {
+            return new ArrayLength(mInstance.rebuild(copied));
+        }
+
+        @Override
         public BaseType type() {
             return BaseIntType.THE;
         }
 
         @Override
-        BlockContext context() {
-            return mInstance.context();
+        CompilationEnv env() {
+            return mInstance.env();
         }
 
         @Override
@@ -443,12 +527,22 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public ClassLiteral rebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
+        public ClassLiteral doRebuild(Map<Object, Object> copied) {
+            return this;
+        }
+
+        @Override
         public BaseType type() {
             return LoadedClass.classFrom(Class.class);
         }
 
         @Override
-        BlockContext context() {
+        CompilationEnv env() {
             return null;
         }
 
@@ -498,13 +592,18 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
+        public TupleField doRebuild(Map<Object, Object> copied) {
+            return new TupleField(mTuple.rebuild(copied), mIndex);
+        }
+
+        @Override
         public BaseType type() {
             return tupleType().fieldType(mIndex);
         }
 
         @Override
-        BlockContext context() {
-            return mTuple.context();
+        CompilationEnv env() {
+            return mTuple.env();
         }
 
         @Override
@@ -536,15 +635,15 @@ public abstract sealed class BaseBinding implements Binding {
     }
 
     public static abstract sealed class Local extends Stable {
-        private final BlockContext mContext;
+        private final CompilationEnv mEnv;
         final BaseType mType;
 
         /**
-         * @param context required
+         * @param env required
          * @param type required
          */
-        Local(BlockContext context, BaseType type) {
-            mContext = Objects.requireNonNull(context);
+        Local(CompilationEnv env, BaseType type) {
+            mEnv = Objects.requireNonNull(env);
             mType = Objects.requireNonNull(type);
         }
 
@@ -554,8 +653,8 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
-        BlockContext context() {
-            return mContext;
+        final CompilationEnv env() {
+            return mEnv;
         }
 
         @Override
@@ -582,23 +681,28 @@ public abstract sealed class BaseBinding implements Binding {
         final String mName;
 
         /**
-         * @param context required
+         * @param env required
          * @param type required
          * @param name required
          */
-        public Named(BlockContext context, BaseType type, String name) {
-            super(context, type);
+        public Named(CompilationEnv env, BaseType type, String name) {
+            super(env, type);
             mName = Objects.requireNonNull(name);
         }
 
         /**
-         * @param context required
+         * @param env required
          * @param name optional
          * @param type required
          */
-        protected Named(BlockContext context, String name, BaseType type) {
-            super(context, type);
+        protected Named(CompilationEnv env, String name, BaseType type) {
+            super(env, type);
             mName = name;
+        }
+
+        @Override
+        public Named doRebuild(Map<Object, Object> copied) {
+            return new Named(env(), mName, mType);
         }
 
         @Override
@@ -611,17 +715,22 @@ public abstract sealed class BaseBinding implements Binding {
         private final int mIndex;
 
         /**
-         * @param context required
+         * @param env required
          * @param type required
          * @param name optional
          * @throws IllegalArgumentException if index is negative
          */
-        public Parameter(BlockContext context, BaseType type, String name, int index) {
-            super(context, name, type);
+        public Parameter(CompilationEnv env, BaseType type, String name, int index) {
+            super(env, name, type);
             if (index < 0) {
                 throw new IllegalArgumentException();
             }
             mIndex = index;
+        }
+
+        @Override
+        public Parameter doRebuild(Map<Object, Object> copied) {
+            return new Parameter(env(), mType, mName, mIndex);
         }
 
         @Override
@@ -637,11 +746,16 @@ public abstract sealed class BaseBinding implements Binding {
         private boolean mHasBlockInterdependency;
 
         /**
-         * @param context required
+         * @param env required
          * @param type required
          */
-        public Anonymous(BlockContext context, BaseType type) {
-            super(context, type);
+        public Anonymous(CompilationEnv env, BaseType type) {
+            super(env, type);
+        }
+
+        @Override
+        public Anonymous doRebuild(Map<Object, Object> copied) {
+            return new Anonymous(env(), mType);
         }
 
         @Override
@@ -668,7 +782,7 @@ public abstract sealed class BaseBinding implements Binding {
      * Defines a binding which refers to a captured local variable, used by a local inner class.
      */
     public static final class Captured extends BaseBinding {
-        private final BlockContext mContext;
+        private final CompilationEnv mEnv;
         private final BaseCallableItem mCallable;
         private final BaseType mType;
         private final String mName;
@@ -683,14 +797,19 @@ public abstract sealed class BaseBinding implements Binding {
         private int mAccessMode;
 
         /**
-         * @param context required
+         * @param env required
          * @param callable declares the local variable
          */
-        Captured(BlockContext context, BaseCallableItem callable, BaseType type, String name) {
-            mContext = Objects.requireNonNull(context);
+        Captured(CompilationEnv env, BaseCallableItem callable, BaseType type, String name) {
+            mEnv = Objects.requireNonNull(env);
             mCallable = Objects.requireNonNull(callable);
             mType = Objects.requireNonNull(type);
             mName = Objects.requireNonNull(name);
+        }
+
+        @Override
+        public Captured doRebuild(Map<Object, Object> copied) {
+            return new Captured(mEnv, mCallable, mType, mName);
         }
 
         @Override
@@ -699,8 +818,8 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
-        BlockContext context() {
-            return mContext;
+        CompilationEnv env() {
+            return mEnv;
         }
 
         @Override
@@ -730,8 +849,17 @@ public abstract sealed class BaseBinding implements Binding {
         private final BaseCodeType mType;
 
         public CodeBinding(BaseBlock entry, BaseType resultType) {
+            this(entry, BaseCodeType.from(resultType));
+        }
+
+        private CodeBinding(BaseBlock entry, BaseCodeType type) {
             mEntry = entry;
-            mType = BaseCodeType.from(resultType);
+            mType = type;
+        }
+
+        @Override
+        public CodeBinding doRebuild(Map<Object, Object> copied) {
+            return new CodeBinding(mEntry.rebuild(copied), mType);
         }
 
         @Override
@@ -740,8 +868,8 @@ public abstract sealed class BaseBinding implements Binding {
         }
 
         @Override
-        BlockContext context() {
-            return mEntry.context();
+        CompilationEnv env() {
+            return mEntry.env();
         }
 
         public BaseBlock entry() {

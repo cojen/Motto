@@ -16,32 +16,26 @@
 
 package org.cojen.motto.internal.model;
 
-import java.util.Map;
-
 /**
- * Special action which indicates a path that shouldn't be visited.
+ * 
  *
  * @author Brian S. O'Neill
  */
-final class UnreachableAction extends BaseTerminalAction {
-    static final UnreachableAction THE = new UnreachableAction();
+public abstract sealed class PositionedAction implements BaseAction
+    permits FlowAction, BaseTerminalAction
+{
+    private final int mPosition;
 
-    private UnreachableAction() {
-        super(0);
+    /**
+     * @param position encodes the source code line and column corresponding to this action;
+     * pass 0 if not applicable
+     */
+    PositionedAction(int position) {
+        mPosition = position;
     }
 
     @Override
-    public <R> R accept(BaseBlock block, ActionVisitor<R> visitor) {
-        return visitor.visit(block, this);
-    }
-
-    @Override
-    UnreachableAction copy() {
-        return this;
-    }
-
-    @Override
-    void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
-        // Nothing to do.
+    public int position() {
+        return mPosition;
     }
 }

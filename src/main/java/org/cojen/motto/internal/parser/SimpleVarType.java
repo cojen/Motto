@@ -17,7 +17,6 @@
 package org.cojen.motto.internal.parser;
 
 import java.util.List;
-import java.util.Set;
 
 import org.cojen.motto.internal.compiler.CompilationEnv;
 

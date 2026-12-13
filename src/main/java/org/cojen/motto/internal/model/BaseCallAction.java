@@ -60,8 +60,12 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
         return mInputs[index];
     }
 
+    BaseBinding[] inputs() {
+        return mInputs;
+    }
+
     @Override
-    final void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+    public final void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
         for (BaseBinding input : mInputs) {
             input.trackBlockLocalSource(map);
         }
@@ -77,12 +81,18 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
         }
 
         @Override
-        public <R> R accept(BaseBlock block, ActionVisitor<R> visitor) {
-            return visitor.visit(block, this);
+        public <R> R accept(ActionVisitor<R> visitor) {
+            return visitor.visit(this);
         }
 
         @Override
-        BaseCallAction.Direct copy() {
+        public BaseCallAction.Direct doRebuild(Map<Object, Object> copied) {
+            return new BaseCallAction.Direct(position(), mCallable, mOutput.rebuild(copied),
+                                             BaseBinding.rebuild(mInputs, copied));
+        }
+
+        @Override
+        public BaseCallAction.Direct copy() {
             return new BaseCallAction.Direct(position(), mCallable, mOutput, mInputs);
         }
     }
@@ -100,12 +110,18 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
         }
 
         @Override
-        public <R> R accept(BaseBlock block, ActionVisitor<R> visitor) {
-            return visitor.visit(block, this);
+        public <R> R accept(ActionVisitor<R> visitor) {
+            return visitor.visit(this);
         }
 
         @Override
-        BaseCallAction.New copy() {
+        public BaseCallAction.New doRebuild(Map<Object, Object> copied) {
+            return new BaseCallAction.New(position(), mCallable, mOutput.rebuild(copied),
+                                          BaseBinding.rebuild(mInputs, copied));
+        }
+
+        @Override
+        public BaseCallAction.New copy() {
             return new BaseCallAction.New(position(), mCallable, mOutput, mInputs);
         }
     }
@@ -122,12 +138,18 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
         }
 
         @Override
-        public <R> R accept(BaseBlock block, ActionVisitor<R> visitor) {
-            return visitor.visit(block, this);
+        public <R> R accept(ActionVisitor<R> visitor) {
+            return visitor.visit(this);
         }
 
         @Override
-        BaseCallAction.Virtual copy() {
+        public BaseCallAction.Virtual doRebuild(Map<Object, Object> copied) {
+            return new BaseCallAction.Virtual(position(), mCallable, mOutput.rebuild(copied),
+                                              BaseBinding.rebuild(mInputs, copied));
+        }
+
+        @Override
+        public BaseCallAction.Virtual copy() {
             return new BaseCallAction.Virtual(position(), mCallable, mOutput, mInputs);
         }
     }

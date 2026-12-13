@@ -21,7 +21,7 @@ package org.cojen.motto.internal.model;
  *
  * @author Brian S. O'Neill
  */
-public abstract sealed class FlowAction extends BaseAction
+public abstract sealed class FlowAction extends PositionedAction
     permits BaseArrayAction, BaseCallAction, BaseCastAction, BaseConvertAction, BaseCopyAction,
         BaseTupleAction
 {

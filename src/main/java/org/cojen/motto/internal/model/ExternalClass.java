@@ -38,14 +38,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-import java.util.stream.Stream;
-
 import org.cojen.maker.ClassMaker;
 import org.cojen.maker.FieldMaker;
 import org.cojen.maker.Maker;
 import org.cojen.maker.MethodMaker;
-
-import org.cojen.motto.model.CallSignature;
 
 import org.cojen.motto.internal.compiler.ClassRegistry;
 import org.cojen.motto.internal.compiler.CompileException;

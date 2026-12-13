@@ -16,8 +16,6 @@
 
 package org.cojen.motto.internal.parser;
 
-import java.util.List;
-
 /**
  * 
  *

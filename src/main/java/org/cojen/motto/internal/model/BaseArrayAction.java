@@ -44,8 +44,14 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         }
 
         @Override
-        public <R> R accept(BaseBlock block, ActionVisitor<R> visitor) {
-            return visitor.visit(block, this);
+        public <R> R accept(ActionVisitor<R> visitor) {
+            return visitor.visit(this);
+        }
+
+        @Override
+        public BaseArrayAction.New doRebuild(Map<Object, Object> copied) {
+            return new BaseArrayAction.New(position(), mType, mOutput.rebuild(copied),
+                                           BaseBinding.rebuild(mDimensions, copied));
         }
 
         @Override
@@ -69,12 +75,12 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         }
 
         @Override
-        BaseArrayAction.New copy() {
+        public BaseArrayAction.New copy() {
             return new BaseArrayAction.New(position(), mType, mOutput, mDimensions);
         }
 
         @Override
-        void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+        public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
             for (BaseBinding dim : mDimensions) {
                 dim.trackBlockLocalSource(map);
             }
@@ -96,8 +102,14 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         }
 
         @Override
-        public <R> R accept(BaseBlock block, ActionVisitor<R> visitor) {
-            return visitor.visit(block, this);
+        public <R> R accept(ActionVisitor<R> visitor) {
+            return visitor.visit(this);
+        }
+
+        @Override
+        public BaseArrayAction.Get doRebuild(Map<Object, Object> copied) {
+            return new BaseArrayAction.Get(position(), mArray.rebuild(copied),
+                                           mOutput.rebuild(copied), mIndex.rebuild(copied));
         }
 
         @Override
@@ -116,12 +128,12 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         }
 
         @Override
-        BaseArrayAction.Get copy() {
+        public BaseArrayAction.Get copy() {
             return new BaseArrayAction.Get(position(), mArray, mOutput, mIndex);
         }
 
         @Override
-        void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+        public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
             mArray.trackBlockLocalSource(map);
             mIndex.trackBlockLocalSource(map);
             mOutput.trackBlockLocalTarget(map);
@@ -141,8 +153,14 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         }
 
         @Override
-        public <R> R accept(BaseBlock block, ActionVisitor<R> visitor) {
-            return visitor.visit(block, this);
+        public <R> R accept(ActionVisitor<R> visitor) {
+            return visitor.visit(this);
+        }
+
+        @Override
+        public BaseArrayAction.Set doRebuild(Map<Object, Object> copied) {
+            return new BaseArrayAction.Set(position(), mArray.rebuild(copied),
+                                           mIndex.rebuild(copied), mValue.rebuild(copied));
         }
 
         @Override
@@ -161,12 +179,12 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
         }
 
         @Override
-        BaseArrayAction.Set copy() {
+        public BaseArrayAction.Set copy() {
             return new BaseArrayAction.Set(position(), mArray, mIndex, mValue);
         }
 
         @Override
-        void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+        public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
             mArray.trackBlockLocalSource(map);
             mIndex.trackBlockLocalSource(map);
             mValue.trackBlockLocalSource(map);

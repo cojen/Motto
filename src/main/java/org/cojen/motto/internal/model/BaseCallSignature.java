@@ -16,10 +16,6 @@
 
 package org.cojen.motto.internal.model;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 import org.cojen.motto.model.Binding;
@@ -51,7 +47,7 @@ public final class BaseCallSignature implements CallSignature {
     private final String mName;
     private final BaseTupleType mInputType;
 
-    private volatile BaseCallSignature mNoFieldNames, mFlattened, mTrimmed;
+    private volatile BaseCallSignature mNoFieldNames, mTrimmed;
 
     private BaseCallSignature(BaseType outputType, String name, BaseTupleType inputType) {
         mOutputType = outputType;
@@ -97,25 +93,6 @@ public final class BaseCallSignature implements CallSignature {
         BaseTupleType inputType = mInputType.forMacro();
         var signature = new BaseCallSignature(BaseType.from(Block.class), mName, inputType);
         return InternSet.apply(signature);
-    }
-
-    /**
-     * Put an element into the map. If the key is put more than once, the associated map entry
-     * will refer to a List.
-     */
-    @SuppressWarnings("unchecked")
-    private static void putElement(LinkedHashMap<Object, Object> map, Object key, Object obj) {
-        Object existing = map.get(key);
-
-        if (existing == null) {
-            map.put(key, obj);
-        } else if (existing instanceof ArrayList list) {
-            list.add(obj);
-        } else {
-            var list = new ArrayList(4);
-            list.add(existing);
-            list.add(obj);
-        }
     }
 
     /**

@@ -165,6 +165,9 @@ public final class Compiler implements ErrorListener, Closeable {
 
             for (NewClass clazz : toRecompile) {
                 try {
+                    clazz.rebuildCode();
+
+                    // FIXME: Why call get immediately?
                     mExecutor.submit(() -> generateCode(clazz)).get();
                 } catch (ExecutionException e) {
                     Throwable cause = e.getCause();

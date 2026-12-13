@@ -19,9 +19,7 @@ package org.cojen.motto.internal.model;
 import java.util.Map;
 import java.util.Objects;
 
-import org.cojen.motto.model.Binding;
 import org.cojen.motto.model.TupleAction;
-import org.cojen.motto.model.TupleType;
 
 /**
  * 
@@ -46,8 +44,14 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         }
 
         @Override
-        public <R> R accept(BaseBlock block, ActionVisitor<R> visitor) {
-            return visitor.visit(block, this);
+        public <R> R accept(ActionVisitor<R> visitor) {
+            return visitor.visit(this);
+        }
+
+        @Override
+        public BaseTupleAction.New doRebuild(Map<Object, Object> copied) {
+            return new BaseTupleAction.New(position(), mType, mOutput.rebuild(copied),
+                                           BaseBinding.rebuild(mInputs, copied));
         }
 
         @Override
@@ -71,12 +75,12 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         }
 
         @Override
-        BaseTupleAction.New copy() {
+        public BaseTupleAction.New copy() {
             return new BaseTupleAction.New(position(), mType, mOutput, mInputs);
         }
 
         @Override
-        void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+        public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
             for (BaseBinding input : mInputs) {
                 input.trackBlockLocalSource(map);
             }
@@ -102,8 +106,14 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         }
 
         @Override
-        public <R> R accept(BaseBlock block, ActionVisitor<R> visitor) {
-            return visitor.visit(block, this);
+        public <R> R accept(ActionVisitor<R> visitor) {
+            return visitor.visit(this);
+        }
+
+        @Override
+        public BaseTupleAction.Get doRebuild(Map<Object, Object> copied) {
+            return new BaseTupleAction.Get(position(), mTuple.rebuild(copied),
+                                           mOutput.rebuild(copied), mIndex.rebuild(copied));
         }
 
         @Override
@@ -122,12 +132,12 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         }
 
         @Override
-        BaseTupleAction.Get copy() {
+        public BaseTupleAction.Get copy() {
             return new BaseTupleAction.Get(position(), mTuple, mOutput, mIndex);
         }
 
         @Override
-        void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+        public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
             mTuple.trackBlockLocalSource(map);
             mIndex.trackBlockLocalSource(map);
             mOutput.trackBlockLocalTarget(map);
@@ -151,8 +161,14 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         }
 
         @Override
-        public <R> R accept(BaseBlock block, ActionVisitor<R> visitor) {
-            return visitor.visit(block, this);
+        public <R> R accept(ActionVisitor<R> visitor) {
+            return visitor.visit(this);
+        }
+
+        @Override
+        public BaseTupleAction.Set doRebuild(Map<Object, Object> copied) {
+            return new BaseTupleAction.Set(position(), mTuple.rebuild(copied),
+                                           mIndex.rebuild(copied), mValue.rebuild(copied));
         }
 
         @Override
@@ -171,12 +187,12 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         }
 
         @Override
-        BaseTupleAction.Set copy() {
+        public BaseTupleAction.Set copy() {
             return new BaseTupleAction.Set(position(), mTuple, mIndex, mValue);
         }
 
         @Override
-        void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+        public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
             mValue.trackBlockLocalSource(map);
             mIndex.trackBlockLocalSource(map);
             mTuple.trackBlockLocalTarget(map);

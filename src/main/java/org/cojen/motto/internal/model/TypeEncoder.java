@@ -25,8 +25,7 @@ import java.nio.CharBuffer;
 
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
-import java.nio.charset.CharsetDecoder;
-import java.nio.charset.CharsetEncoder;
+import java.nio.charset.StandardCharsets;
 
 import java.util.Arrays;
 import java.util.Base64;
@@ -46,7 +45,7 @@ import java.util.zip.CRC32C;
 public final class TypeEncoder {
     static final int MAGIC_VERSION = 0xc2d36206;
 
-    static final Charset UTF_8 = Charset.forName("UTF-8");
+    static final Charset UTF_8 = StandardCharsets.UTF_8;
 
     static final VarHandle cIntArrayBEHandle;
 

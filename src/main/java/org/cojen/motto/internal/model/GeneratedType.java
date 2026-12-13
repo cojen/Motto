@@ -16,8 +16,6 @@
 
 package org.cojen.motto.internal.model;
 
-import org.cojen.maker.ClassMaker;
-
 import org.cojen.motto.model.ClassTypeItem;
 import org.cojen.motto.model.Item;
 import org.cojen.motto.model.Type;

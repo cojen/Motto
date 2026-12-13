@@ -42,9 +42,6 @@ import org.cojen.motto.model.CallSignature;
 import org.cojen.motto.model.ClassTypeItem;
 import org.cojen.motto.model.FieldItem;
 import org.cojen.motto.model.Item;
-import org.cojen.motto.model.ObjectType;
-import org.cojen.motto.model.PrimitiveType;
-import org.cojen.motto.model.TupleType;
 import org.cojen.motto.model.Type;
 
 import static org.cojen.motto.internal.model.Modifiers.*;
@@ -691,6 +688,27 @@ public abstract sealed class BaseClassTypeItem extends BaseItem
         return innerClassesMap().get(name);
     }
 
+    /**
+     * Rebuilds all of the code in this class and all inner classes, recursively.
+     *
+     * @see BaseBlock#rebuild
+     */
+    public final void rebuildCode() {
+        for (Map<BaseCallSignature, BaseCallableItem> map : mMethodMap.values()) {
+            for (BaseCallableItem callable : map.values()) {
+                callable.rebuildCode();
+            }
+        }
+
+        for (BaseCallableItem callable : mConstructorMap.values()) {
+            callable.rebuildCode();
+        }
+
+        for (BaseClassTypeItem clazz : mInnerClassesMap.values()) {
+            clazz.rebuildCode();
+        }
+    }
+
     @Override
     public final boolean isArray() {
         return false;
@@ -767,7 +785,7 @@ public abstract sealed class BaseClassTypeItem extends BaseItem
      * @throws IllegalArgumentException if the first input element isn't "this", of the same
      * type as the this
      */
-    private final BaseTupleType validateThis(BaseTupleType inputType) {
+    private BaseTupleType validateThis(BaseTupleType inputType) {
         if (inputType.numFields() == 0 || !inputType.fieldType(0).equals(this) ||
             !"this".equals(inputType.fieldName(0)))
         {

@@ -57,7 +57,7 @@ public final class BaseInferredType implements BaseType {
         mCurrent = BaseUnspecifiedType.THE;
     }
 
-    public BaseInferredType(BaseType initialType) {
+    private BaseInferredType(BaseType initialType) {
         mCurrent = Objects.requireNonNull(initialType);
     }
 

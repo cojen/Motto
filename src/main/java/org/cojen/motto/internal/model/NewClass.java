@@ -22,7 +22,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.NoSuchElementException;
 import java.util.Map;
 import java.util.Set;
 
@@ -39,7 +38,6 @@ import org.cojen.motto.internal.compiler.CompilationEnv;
 
 import org.cojen.motto.model.Block;
 import org.cojen.motto.model.CallableItem;
-import org.cojen.motto.model.CallSignature;
 import org.cojen.motto.model.MacroAccess;
 
 import static org.cojen.motto.internal.model.Modifiers.*;
@@ -160,7 +158,7 @@ public sealed class NewClass extends BaseClassTypeItem permits NewLocalClass {
 
     /**
      * Finish making the class by adding in the code (if was requested), and return a map of
-     * fully qualified class names to class definitions ((with '$' separators for inner
+     * fully qualified class names to class definitions (with '$' separators for inner
      * classes). The first map entry is the outermost enclosing class.
      */
     public Map<String, byte[]> finish() {
@@ -384,7 +382,7 @@ public sealed class NewClass extends BaseClassTypeItem permits NewLocalClass {
     }
 
     private static boolean anyInstanceMember(Stream<? extends BaseItem> items) {
-        return items.filter(i -> !i.isStatic()).findAny().isPresent();
+        return items.anyMatch(i -> !i.isStatic());
     }
 
     /**

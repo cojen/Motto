@@ -131,6 +131,18 @@ public sealed class BaseCallableItem extends BaseItem implements CallableItem {
         return mCode;
     }
 
+    /**
+     * Rebuilds the code unless no code exists.
+     *
+     * @see BaseBlock#rebuild
+     */
+    public final void rebuildCode() {
+        BaseBlock code = mCode;
+        if (code != null) {
+            mCode = code.rebuild();
+        }
+    }
+
     void applyModifiers(MethodMaker mm) {
         super.applyModifiers(mm);
 

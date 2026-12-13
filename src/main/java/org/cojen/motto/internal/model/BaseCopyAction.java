@@ -36,8 +36,13 @@ public final class BaseCopyAction extends FlowAction implements CopyAction {
     }
 
     @Override
-    public <R> R accept(BaseBlock block, ActionVisitor<R> visitor) {
-        return visitor.visit(block, this);
+    public <R> R accept(ActionVisitor<R> visitor) {
+        return visitor.visit(this);
+    }
+
+    @Override
+    public BaseCopyAction doRebuild(Map<Object, Object> copied) {
+        return new BaseCopyAction(position(), mTarget.rebuild(copied), mSource.rebuild(copied));
     }
 
     @Override
@@ -51,12 +56,12 @@ public final class BaseCopyAction extends FlowAction implements CopyAction {
     }
 
     @Override
-    BaseCopyAction copy() {
+    public BaseCopyAction copy() {
         return new BaseCopyAction(position(), mTarget, mSource);
     }
 
     @Override
-    void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+    public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
         mSource.trackBlockLocalSource(map);
         mTarget.trackBlockLocalTarget(map);
     }

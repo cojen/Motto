@@ -17,7 +17,6 @@
 package org.cojen.motto.internal.util;
 
 import java.util.AbstractSet;
-import java.util.Collections;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 

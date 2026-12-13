@@ -35,6 +35,11 @@ public sealed interface Block extends Iterable<Action> permits BaseBlock {
     }
 
     /**
+     * Returns true if this block has no actions.
+     */
+    public boolean isEmpty();
+
+    /**
      * Returns true if this block is terminated, and so no actions can be appended to it.
      */
     public boolean isTerminated();
@@ -45,11 +50,14 @@ public sealed interface Block extends Iterable<Action> permits BaseBlock {
     public boolean isFullyTerminated();
 
     /**
-     * Terminates all non-terminated execution paths reachable from this block by jumping to a
-     * new common block. If all paths are terminated, then no merge is possible, and instead
-     * null is returned.
+     * If this block is terminated, then terminate all non-terminated execution paths reachable
+     * from this block by jumping to a new common junction block. As a convenience, this block
+     * will delegate to the junction block, but iteration over this block doesn't delegate.
      *
-     * @return a new block if the merge succeeded
+     * <p>A merge isn't performed when this block isn't terminated, or if it's fully
+     * terminated. In both of these cases, this block is returned.
+     *
+     * @return a new junction block or else this block if no merge was performed
      */
     public Block merge();
 

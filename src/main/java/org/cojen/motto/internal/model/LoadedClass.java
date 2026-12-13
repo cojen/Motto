@@ -116,7 +116,7 @@ public final class LoadedClass extends BaseClassTypeItem {
     }
 
     @Override // BaseClassTypeItem
-    protected void init() throws InterruptedException {
+    protected void init() {
         final int mask = 0b0001;
 
         if ((mInitState & mask) != 0) {
@@ -153,8 +153,8 @@ public final class LoadedClass extends BaseClassTypeItem {
                     interfaces = Set.of();
                 } else {
                     interfaces = HashSet.newHashSet(ifaces.length);
-                    for (int i=0; i<ifaces.length; i++) {
-                        interfaces.add(classFrom(ifaces[i]));
+                    for (Class<?> iface : ifaces) {
+                        interfaces.add(classFrom(iface));
                     }
                 }
             }
@@ -166,7 +166,7 @@ public final class LoadedClass extends BaseClassTypeItem {
     }
 
     @Override // BaseClassTypeItem
-    protected void initFields() throws InterruptedException {
+    protected void initFields() {
         final int mask = 0b0010;
 
         if ((mInitState & mask) != 0) {
@@ -195,7 +195,7 @@ public final class LoadedClass extends BaseClassTypeItem {
     }
 
     @Override // BaseClassTypeItem
-    protected void initMethods() throws InterruptedException {
+    protected void initMethods() {
         final int mask = 0b0100;
 
         if ((mInitState & mask) != 0) {
@@ -239,7 +239,7 @@ public final class LoadedClass extends BaseClassTypeItem {
     }
 
     @Override // BaseClassTypeItem
-    protected void initConstructors() throws InterruptedException {
+    protected void initConstructors() {
         final int mask = 0b1000;
 
         if ((mInitState & mask) != 0) {

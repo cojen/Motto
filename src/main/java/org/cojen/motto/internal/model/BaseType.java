@@ -303,7 +303,7 @@ public sealed interface BaseType extends Type, EncodableType
      * the other type is a tuple and this type isn't, then true is returned only if the other
      * type doesn't have any field names.
      *
-     * @param field offset for this type; usually 0 or 1
+     * @param offset field offset for this type; usually 0 or 1
      */
     default boolean namesMatch(int offset, BaseType other) {
         if (other instanceof BaseTupleType ott) {

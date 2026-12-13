@@ -40,7 +40,6 @@ public final class ConstructorDefinitionStatement extends FunctionDefinitionStat
      * @param modifiers required; might be empty
      * @param name required name of constructor
      * @param clauses required; might be empty
-     * @param params items should only be DeclarationStatements (to be verifier later)
      * @param code required, unless the definition is broken
      */
     ConstructorDefinitionStatement(List<Token.Identifier> modifiers, Token.Identifier name,

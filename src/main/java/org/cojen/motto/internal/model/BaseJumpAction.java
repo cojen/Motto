@@ -17,7 +17,6 @@
 package org.cojen.motto.internal.model;
 
 import java.util.Map;
-import java.util.Objects;
 
 import org.cojen.motto.model.JumpAction;
 
@@ -35,8 +34,13 @@ public final class BaseJumpAction extends BaseTerminalAction implements JumpActi
     }
 
     @Override
-    public <R> R accept(BaseBlock block, ActionVisitor<R> visitor) {
-        return visitor.visit(block, this);
+    public <R> R accept(ActionVisitor<R> visitor) {
+        return visitor.visit(this);
+    }
+
+    @Override
+    public BaseJumpAction doRebuild(Map<Object, Object> copied) {
+        return new BaseJumpAction(position(), mDestination.rebuild(copied));
     }
 
     @Override
@@ -56,29 +60,29 @@ public final class BaseJumpAction extends BaseTerminalAction implements JumpActi
     }
 
     @Override
-    void addPredecessors(BaseBlock owner) {
+    public void addPredecessors(BaseBlock owner) {
         mDestination.addPredecessor(owner);
     }
 
     @Override
-    void removePredecessors(BaseBlock owner) {
+    public void removePredecessors(BaseBlock owner) {
         mDestination.removePredecessor(owner);
     }
 
     @Override
-    void changeDestination(BaseBlock owner, BaseBlock oldDest, BaseBlock newDest) {
+    public void changeDestination(BaseBlock owner, BaseBlock oldDest, BaseBlock newDest) {
         if (mDestination == oldDest) {
             setDestination(owner, newDest);
         }
     }
 
     @Override
-    BaseJumpAction copy() {
+    public BaseJumpAction copy() {
         return new BaseJumpAction(position(), mDestination);
     }
 
     @Override
-    void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+    public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
         // Nothing to do.
     }
 }

@@ -64,7 +64,7 @@ public final class BaseNullType implements BaseObjectType, NullType {
     }
 
     @Override
-    public final boolean isEquivalentTo(Type other) {
+    public boolean isEquivalentTo(Type other) {
         // BaseNullType is a singleton.
         return this == other;
     }

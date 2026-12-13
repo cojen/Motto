@@ -40,8 +40,14 @@ public final class BaseBranchAction extends BaseTerminalAction implements Branch
     }
 
     @Override
-    public <R> R accept(BaseBlock block, ActionVisitor<R> visitor) {
-        return visitor.visit(block, this);
+    public <R> R accept(ActionVisitor<R> visitor) {
+        return visitor.visit(this);
+    }
+
+    @Override
+    public BaseBranchAction doRebuild(Map<Object, Object> copied) {
+        return new BaseBranchAction(position(), mCondition.rebuild(copied),
+                                    mWhenTrue.rebuild(copied), mWhenFalse.rebuild(copied));
     }
 
     @Override
@@ -82,19 +88,19 @@ public final class BaseBranchAction extends BaseTerminalAction implements Branch
     }
 
     @Override
-    void addPredecessors(BaseBlock owner) {
+    public void addPredecessors(BaseBlock owner) {
         mWhenFalse.addPredecessor(owner);
         mWhenTrue.addPredecessor(owner);
     }
 
     @Override
-    void removePredecessors(BaseBlock owner) {
+    public void removePredecessors(BaseBlock owner) {
         mWhenFalse.removePredecessor(owner);
         mWhenTrue.removePredecessor(owner);
     }
 
     @Override
-    void changeDestination(BaseBlock owner, BaseBlock oldDest, BaseBlock newDest) {
+    public void changeDestination(BaseBlock owner, BaseBlock oldDest, BaseBlock newDest) {
         if (mWhenTrue == oldDest) {
             setWhenTrue(owner, newDest);
         }
@@ -104,12 +110,12 @@ public final class BaseBranchAction extends BaseTerminalAction implements Branch
     }
 
     @Override
-    BaseBranchAction copy() {
+    public BaseBranchAction copy() {
         return new BaseBranchAction(position(), mCondition, mWhenTrue, mWhenFalse);
     }
 
     @Override
-    void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+    public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
         mCondition.trackBlockLocalSource(map);
     }
 }

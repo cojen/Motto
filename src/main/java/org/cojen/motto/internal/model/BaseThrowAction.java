@@ -34,8 +34,13 @@ public final class BaseThrowAction extends BaseTerminalAction implements ThrowAc
     }
 
     @Override
-    public <R> R accept(BaseBlock block, ActionVisitor<R> visitor) {
-        return visitor.visit(block, this);
+    public <R> R accept(ActionVisitor<R> visitor) {
+        return visitor.visit(this);
+    }
+
+    @Override
+    public BaseThrowAction doRebuild(Map<Object, Object> copied) {
+        return new BaseThrowAction(position(), mException.rebuild(copied));
     }
 
     @Override
@@ -44,12 +49,12 @@ public final class BaseThrowAction extends BaseTerminalAction implements ThrowAc
     }
 
     @Override
-    BaseThrowAction copy() {
+    public BaseThrowAction copy() {
         return this;
     }
 
     @Override
-    void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+    public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
         mException.trackBlockLocalSource(map);
     }
 }
