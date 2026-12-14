@@ -22,6 +22,8 @@ package org.cojen.motto.internal.model;
  * @author Brian S. O'Neill
  */
 public interface ActionVisitor<R> {
+    public R visit(BaseBlock junction);
+
     public R visit(BaseArrayAction.New action);
 
     public R visit(BaseArrayAction.Get action);
@@ -51,6 +53,4 @@ public interface ActionVisitor<R> {
     public R visit(BaseTupleAction.Get action);
 
     public R visit(BaseTupleAction.Set action);
-
-    public R visit(Junction action);
 }

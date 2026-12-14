@@ -240,6 +240,12 @@ final class CodeGenerator implements ActionVisitor<BaseAction>, Comparator<BaseB
     }
 
     @Override
+    public BaseAction visit(BaseBlock junction) {
+        // FIXME: Do nothing? Throw UnsupportedOperationException? AssertionError?
+        throw null;
+    }
+
+    @Override
     public BaseAction visit(BaseArrayAction.New action) {
         var params = new Object[action.numDimensions()];
         for (int i=0; i<params.length; i++) {
@@ -524,12 +530,6 @@ final class CodeGenerator implements ActionVisitor<BaseAction>, Comparator<BaseB
     @Override
     public BaseAction visit(BaseTupleAction.Set action) {
         // FIXME
-        throw null;
-    }
-
-    @Override
-    public BaseAction visit(Junction action) {
-        // FIXME: Do nothing? Throw UnsupportedOperationException? AssertionError?
         throw null;
     }
 

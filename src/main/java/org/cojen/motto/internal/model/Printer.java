@@ -45,7 +45,8 @@ final class Printer implements ActionVisitor<Object> {
         mVisitLater = new ArrayList<>();
     }
 
-    void visit(BaseBlock block) {
+    @Override
+    public Object visit(BaseBlock block) {
         doVisit(block);
 
         while (true) {
@@ -61,6 +62,8 @@ final class Printer implements ActionVisitor<Object> {
                 doVisit(b);
             }
         }
+
+        return null;
     }
 
     private void doVisit(BaseBlock block) {
@@ -295,12 +298,6 @@ final class Printer implements ActionVisitor<Object> {
     @Override
     public Object visit(BaseTupleAction.Set action) {
         // FIXME: visit BaseTupleAction.Set
-        throw null;
-    }
-
-    @Override
-    public Object visit(Junction action) {
-        // FIXME: visit Junction
         throw null;
     }
 

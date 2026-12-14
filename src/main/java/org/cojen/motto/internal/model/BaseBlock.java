@@ -53,7 +53,8 @@ import org.cojen.motto.runtime.Math;
  *
  * @author Brian S. O'Neill
  */
-public sealed class BaseBlock implements Block, Rebuildable permits Junction {
+// Note: Also implements BaseAction for supporting junctions.
+public final class BaseBlock implements Block, BaseAction {
     private static final ScopedValue<Supplier<BaseBlock>> CONTEXT = ScopedValue.newInstance();
 
     /**
@@ -118,6 +119,29 @@ public sealed class BaseBlock implements Block, Rebuildable permits Junction {
     @Override
     public final int hashCode() {
         return mHashCode;
+    }
+
+    @Override // BaseAction
+    public <R> R accept(ActionVisitor<R> visitor) {
+        return visitor.visit(this);
+    }
+
+    @Override // BaseAction
+    public int position() {
+        BaseAction first = firstAction();
+        return first == null ? 0 : first.position();
+    }
+
+    @Override // BaseAction
+    public BaseAction copy() {
+        // Junctions should never be appended via the public API. See the append method.
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public void trackBlockLocalBindings(Map<BaseBinding.Anonymous, Boolean> map) {
+        // FIXME: Do nothing? Throw UnsupportedOperationException? AssertionError?
+        throw null;
     }
 
     @Override
@@ -233,9 +257,9 @@ public sealed class BaseBlock implements Block, Rebuildable permits Junction {
             final BaseBlock block = activeBlock();
 
             if (block.mLastAction instanceof TerminalAction) {
-                Junction junction = doMerge(block, null, new SimpleSet<>());
+                BaseBlock junction = doMerge(block, null, new SimpleSet<>());
                 if (junction != null) {
-                    // When the last action is a Junction, this Block essentially becomes a
+                    // When the last action is a junction, this Block essentially becomes a
                     // delegate. Any methods which are adding actions or checking if actions
                     // can be added must use the block returned by activeBlock.
                     block.mLastAction = junction;
@@ -251,8 +275,10 @@ public sealed class BaseBlock implements Block, Rebuildable permits Junction {
 
     /**
      * The given block must be the active block. Caller must hold the env lock.
+     *
+     * @return a junction block
      */
-    private Junction doMerge(BaseBlock block, Junction junction, SimpleSet<BaseBlock> visited) {
+    private BaseBlock doMerge(BaseBlock block, BaseBlock junction, SimpleSet<BaseBlock> visited) {
         // Note: The block being processed can match the junction when following a path which
         // was already merged.
         while (block != junction && visited.add(block)) {
@@ -262,7 +288,7 @@ public sealed class BaseBlock implements Block, Rebuildable permits Junction {
                 if (junction == null) {
                     // Use the context of the block that initiated the merge, not the block
                     // participating in the merge.
-                    junction = new Junction(this.mContext);
+                    junction = new BaseBlock(this.mContext);
                 }
                 block.jump(junction);
                 break;
@@ -832,7 +858,7 @@ public sealed class BaseBlock implements Block, Rebuildable permits Junction {
 
         BaseAction action = mFirstAction;
 
-        while (action != null && !(action instanceof Junction)) {
+        while (action != null && !(action instanceof BaseBlock junction)) {
             copy.doAppend(action.rebuild(copied));
 
             if (action instanceof FlowAction flow) {
@@ -925,14 +951,14 @@ public sealed class BaseBlock implements Block, Rebuildable permits Junction {
     private BaseBlock activeBlock() {
         BaseAction last = mLastAction;
 
-        if (last == null || !(last instanceof Junction junction)) {
+        if (last == null || !(last instanceof BaseBlock junction)) {
             // This block doesn't end in a junction, and so it's still active.
             return this;
         }
 
         last = junction.lastAction();
 
-        if (last == null || !(last instanceof Junction active)) {
+        if (last == null || !(last instanceof BaseBlock active)) {
             // The junction at the end of this block is still active.
             return junction;
         }
@@ -941,7 +967,7 @@ public sealed class BaseBlock implements Block, Rebuildable permits Junction {
 
         while (true) {
             last = active.lastAction();
-            if (last == null || !(last instanceof Junction next)) {
+            if (last == null || !(last instanceof BaseBlock next)) {
                 // Found it.
                 break;
             }

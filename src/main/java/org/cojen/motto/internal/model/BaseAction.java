@@ -26,7 +26,7 @@ import org.cojen.motto.model.Action;
  * @author Brian S. O'Neill
  */
 public abstract sealed interface BaseAction extends Action, Rebuildable
-    permits PositionedAction, Junction
+    permits PositionedAction, BaseBlock
 {
     <R> R accept(ActionVisitor<R> visitor);
 
