@@ -50,6 +50,12 @@ final class Junction extends BaseBlock implements BaseAction {
     }
 
     @Override
+    public int position() {
+        BaseAction first = firstAction();
+        return first == null ? 0 : first.position();
+    }
+
+    @Override
     public Junction copy() {
         // Junction instances should never be appended via the public API. See BaseBlock.append.
         throw new UnsupportedOperationException();

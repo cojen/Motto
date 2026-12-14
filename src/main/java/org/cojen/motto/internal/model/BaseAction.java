@@ -49,9 +49,7 @@ public abstract sealed interface BaseAction extends Action, Rebuildable
         return decodeColumn(position());
     }
 
-    default int position() {
-        return 0;
-    }
+    abstract int position();
 
     /**
      * If this is a jump or branch action, then it calls addPredecessor on the destination
