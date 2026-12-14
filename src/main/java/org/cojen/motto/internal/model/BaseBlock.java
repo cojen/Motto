@@ -439,10 +439,9 @@ public sealed class BaseBlock implements Block, Rebuildable permits Junction {
     }
 
     public final void yield(BaseBinding result) {
-        BaseType conflict = mContext.assignResultAndJump(this, result);
+        String message = mContext.assignResultAndJump(this, result);
 
-        if (conflict != null) {
-            String message = BaseInferredType.errorMessage("yield", result.type(), conflict);
+        if (message != null) {
             // FIXME: report an error
             throw new IllegalStateException(message);
         }

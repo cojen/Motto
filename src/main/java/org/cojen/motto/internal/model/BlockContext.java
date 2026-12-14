@@ -89,24 +89,37 @@ public abstract sealed class BlockContext implements Rebuildable {
      * Assigns the context result binding and jumps to the result block.
      *
      * @param block and a jump from this block to the context result block
-     * @return null if successful, or else a conflicting type if the context result type is
-     * inferred, and it couldn't be specialized
+     * @return null if successful, or else an error message if this is a return context and the
+     * result type isn't compatible
      */
-    public final BaseType assignResultAndJump(BaseBlock block, BaseBinding result) {
+    public final String assignResultAndJump(BaseBlock block, BaseBinding result) {
         BaseType conflict = mResultBinding.type().specialize(result.type());
 
         if (conflict == null) {
             block.copy(mResultBinding, result);
             block.jump(mResultBlock);
+            return null;
         }
 
-        return conflict;
+        String which = which();
+        var b = new StringBuilder(which).append(" type of ");
+        result.type().appendDisplayNameTo(b);
+        b.append(" conflicts with required ").append(which).append(" type of ");
+        mResultBinding.type().appendDisplayNameTo(b);
+
+        return b.toString();
     }
+
+    protected abstract String which();
 
     /**
      * Defines a context which doesn't generate a return instruction.
      */
     public static final class Yield extends BlockContext {
+        public Yield(CompilationEnv env) {
+            this(env, new BaseInferredType());
+        }
+
         public Yield(CompilationEnv env, BaseType resultType) {
             super(env, resultType);
         }
@@ -123,6 +136,11 @@ public abstract sealed class BlockContext implements Rebuildable {
         @Override
         public boolean isReturnBlock(BaseBlock block) {
             return false;
+        }
+
+        @Override
+        protected String which() {
+            return "yield";
         }
     }
 
@@ -146,6 +164,11 @@ public abstract sealed class BlockContext implements Rebuildable {
         @Override
         public boolean isReturnBlock(BaseBlock block) {
             return block == resultBlock();
+        }
+
+        @Override
+        protected String which() {
+            return "return";
         }
     }
 }

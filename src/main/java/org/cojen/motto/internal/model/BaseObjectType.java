@@ -99,13 +99,13 @@ public sealed interface BaseObjectType extends BaseType, ObjectType
         }
 
         if (other.isVoid()) {
-            return null;
+            return BaseVoidType.THE;
         }
 
         other = other.box();
 
         if (!(other instanceof BaseObjectType otherObj)) {
-            return null;
+            return BaseVoidType.THE;
         }
 
         var set = new HashSet<BaseObjectType>();

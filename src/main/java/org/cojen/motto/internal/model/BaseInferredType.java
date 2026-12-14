@@ -28,29 +28,6 @@ import org.cojen.motto.model.Type;
  * @author Brian S. O'Neill
  */
 public final class BaseInferredType implements BaseType {
-    /**
-     * @param which usually "return" or "yield"
-     * @param resultType the copy destination type
-     * @param conflictType the copy source type which isn't compatible
-     */
-    public static String errorMessage(String which, BaseType resultType, BaseType conflictType) {
-        var b = new StringBuilder(which).append(" type of ");
-        resultType.appendDisplayNameTo(b);
-
-        b.append(" conflicts with ");
-
-        if (resultType instanceof BaseInferredType) {
-            b.append("an earlier ");
-        } else {
-            b.append("required ");
-        }
-
-        b.append(which).append(" type of ");
-        conflictType.appendDisplayNameTo(b);
-
-        return b.toString();
-    }
-
     private BaseType mCurrent;
 
     public BaseInferredType() {
@@ -76,7 +53,7 @@ public final class BaseInferredType implements BaseType {
     /**
      * Specialize the current type by inferring a common compatible type.
      *
-     * @return null if successful, or else returns the conflicting type
+     * @return null always
      */
     @Override
     public BaseType specialize(BaseType other) {
@@ -84,10 +61,9 @@ public final class BaseInferredType implements BaseType {
             other = inferred.mCurrent;
         }
         BaseType newType = mCurrent.inferredType(other);
-        if (newType == null) {
-            return mCurrent;
+        if (newType != mCurrent) {
+            mCurrent = newType;
         }
-        mCurrent = newType;
         return null;
     }
 

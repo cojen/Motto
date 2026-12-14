@@ -25,7 +25,6 @@ import org.cojen.motto.internal.model.BaseBinding;
 import org.cojen.motto.internal.model.BaseBlock;
 import org.cojen.motto.internal.model.BaseCallableItem;
 import org.cojen.motto.internal.model.BaseCallSignature;
-import org.cojen.motto.internal.model.BaseInferredType;
 import org.cojen.motto.internal.model.BaseItem;
 import org.cojen.motto.internal.model.BaseScopeItem;
 import org.cojen.motto.internal.model.BaseTupleType;
@@ -697,7 +696,7 @@ abstract sealed class ModelScope {
          * @return false if an error was reported
          */
         boolean doReturn(Statement st, BaseBlock block, BaseBinding result) {
-            return doResult(st, "return", block, result);
+            return doYield(st, block, result);
         }
 
         /**
@@ -706,23 +705,11 @@ abstract sealed class ModelScope {
          * @return false if an error was reported
          */
         boolean doYield(Statement st, BaseBlock block, BaseBinding result) {
-            return doResult(st, "yield", block, result);
-        }
+            String message = mContext.assignResultAndJump(block, result);
 
-        /**
-         * @param st used for error reporting
-         * @param block and a jump from this block to the context result block
-         * @param which used for error reporting
-         * @return false if an error was reported
-         */
-        private boolean doResult(Statement st, String which, BaseBlock block, BaseBinding result) {
-            BaseType conflict = mContext.assignResultAndJump(block, result);
-
-            if (conflict == null) {
+            if (message == null) {
                 return true;
             }
-
-            String message = BaseInferredType.errorMessage(which, result.type(), conflict);
 
             env().error(st, message);
 
@@ -903,7 +890,7 @@ abstract sealed class ModelScope {
     static final class CodeItem extends Code {
         CodeItem(ModelGenerator modGen, ModelScope parent) {
             // Uses a new non-returning context.
-            var context = new BlockContext.Yield(modGen.env(), new BaseInferredType());
+            var context = new BlockContext.Yield(modGen.env());
             super(modGen, (Code) parent, new BaseBlock(context));
         }
 
