@@ -746,7 +746,7 @@ public final class BaseBlock implements Block, BaseAction {
         BaseBinding in2 = toBinding(input2);
 
         var mathType = BaseType.from(Math.class);
-        var inputType = BaseTupleType.from(in1.type(), in1.type());
+        var inputType = BaseTupleType.from(in1.type(), in2.type());
 
         Map<BaseCallSignature, Set<CallableItem>> methods =
             mathType.findMethod(op, inputType, m -> m.isStatic() && m.isAccessibleVia(null));

@@ -28,6 +28,7 @@ public final class UnresolvedMacroException extends Exception {
     private static final UnresolvedMacroException THE = new UnresolvedMacroException();
 
     private UnresolvedMacroException() {
+        super(null, null, false, false);
     }
 
     @Override
