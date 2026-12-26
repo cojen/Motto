@@ -27,6 +27,7 @@ import java.util.Objects;
 import org.cojen.motto.model.Binding;
 
 import org.cojen.motto.internal.compiler.CompilationEnv;
+import org.cojen.motto.internal.compiler.TypeCheckException;
 
 import org.cojen.motto.internal.util.InternSet;
 
@@ -63,6 +64,18 @@ public abstract sealed class BaseBinding implements Binding, Rebuildable {
      * Returns the environment the binding belongs to, or null if not applicable.
      */
     abstract CompilationEnv env();
+
+    /**
+     * Should be called by the constructor of all actions which store into this binding.
+     *
+     * @throws TypeCheckException if the source cannot be stored into this binding
+     */
+    void typeCheck(int position, BaseType sourceType) throws TypeCheckException {
+        BaseType targetType = type();
+        if (!targetType.isAssignableFrom(sourceType)) {
+            throw new TypeCheckException(env(), position, targetType, sourceType);
+        }
+    }
 
     /**
      * If this is an anonymous binding or if it accesses any, then map.putIfAbsent(anonymous,

@@ -22,19 +22,26 @@ package org.cojen.motto.internal.compiler;
  * @author Brian S. O'Neill
  */
 public class CompileException extends RuntimeException {
-    public CompileException() {
-        super();
-    }
+    public final CompilationEnv env;
+    public final int position;
 
-    public CompileException(String message) {
+    /**
+     * @param env optional if unknown
+     * @param position 0 if unknown
+     */
+    public CompileException(CompilationEnv env, int position, String message) {
         super(message);
+        this.env = env;
+        this.position = position;
     }
 
-    public CompileException(String message, Throwable cause) {
+    /**
+     * @param env optional if unknown
+     * @param position 0 if unknown
+     */
+    public CompileException(CompilationEnv env, int position, String message, Throwable cause) {
         super(message, cause);
-    }
-
-    public CompileException(Throwable cause) {
-        super(cause);
+        this.env = env;
+        this.position = position;
     }
 }

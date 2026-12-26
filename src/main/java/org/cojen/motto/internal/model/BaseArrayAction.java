@@ -21,6 +21,8 @@ import java.util.Objects;
 
 import org.cojen.motto.model.ArrayAction;
 
+import org.cojen.motto.internal.compiler.TypeCheckException;
+
 /**
  * 
  *
@@ -38,8 +40,11 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
 
         public New(int position, BaseArrayType type, BaseBinding output, BaseBinding... dims) {
             super(position);
+
+            output.typeCheck(position, type);
+
             mType = Objects.requireNonNull(type);
-            mOutput = Objects.requireNonNull(output);
+            mOutput = output;
             mDimensions = Objects.requireNonNull(dims);
         }
 
@@ -96,8 +101,11 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
 
         public Get(int position, BaseBinding array, BaseBinding output, BaseBinding index) {
             super(position);
-            mArray = Objects.requireNonNull(array);
-            mOutput = Objects.requireNonNull(output);
+
+            output.typeCheck(position, array.type().arrayElementType());
+
+            mArray = array;
+            mOutput = output;
             mIndex = Objects.requireNonNull(index);
         }
 
@@ -147,9 +155,15 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
 
         public Set(int position, BaseBinding array, BaseBinding index, BaseBinding value) {
             super(position);
-            mArray = Objects.requireNonNull(array);
+
+            BaseType elementType = array.type().arrayElementType();
+            if (!elementType.isAssignableFrom(value.type())) {
+                throw new TypeCheckException(array.env(), position, elementType, value.type());
+            }
+
+            mArray = array;
             mIndex = Objects.requireNonNull(index);
-            mValue = Objects.requireNonNull(value);
+            mValue = value;
         }
 
         @Override

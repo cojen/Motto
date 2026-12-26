@@ -84,7 +84,7 @@ public final class ExternalClass extends BaseClassTypeItem
             try {
                 doLoad();
             } catch (IOException e) {
-                throw new CompileException(displayName(), e);
+                throw new CompileException(null, 0, displayName(), e);
             }
         }
     }

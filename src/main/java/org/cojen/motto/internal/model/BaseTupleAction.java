@@ -21,6 +21,8 @@ import java.util.Objects;
 
 import org.cojen.motto.model.TupleAction;
 
+import org.cojen.motto.internal.compiler.TypeCheckException;
+
 /**
  * 
  *
@@ -31,6 +33,16 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
         super(position);
     }
 
+    private static BaseType fieldType(BaseBinding tuple, BaseBinding index) {
+        if (index instanceof BaseBinding.TupleField tf) {
+            return tuple.type().fieldType(tf.index());
+        } else if (tuple.type() instanceof BaseTupleType tt) {
+            return tt.commonFieldType();
+        } else {
+            return BaseVoidType.THE;
+        }
+    }
+
     public static final class New extends BaseTupleAction implements TupleAction.New {
         private final BaseTupleType mType;
         private final BaseBinding mOutput;
@@ -38,8 +50,11 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
 
         New(int position, BaseTupleType type, BaseBinding output, BaseBinding... inputs) {
             super(position);
+
+            output.typeCheck(position, type);
+
             mType = Objects.requireNonNull(type);
-            mOutput = Objects.requireNonNull(output);
+            mOutput = output;
             mInputs = Objects.requireNonNull(inputs);
         }
 
@@ -100,8 +115,12 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
 
         Get(int position, BaseBinding tuple, BaseBinding output, BaseBinding index) {
             super(position);
+
+            BaseType fieldType = fieldType(tuple, index);
+            output.typeCheck(position, fieldType);
+
             mTuple = Objects.requireNonNull(tuple);
-            mOutput = Objects.requireNonNull(output);
+            mOutput = output;
             mIndex = Objects.requireNonNull(index);
         }
 
@@ -155,9 +174,15 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
 
         Set(int position, BaseBinding tuple, BaseBinding index, BaseBinding value) {
             super(position);
+
+            BaseType fieldType = fieldType(tuple, index);
+            if (!fieldType.isAssignableFrom(value.type())) {
+                throw new TypeCheckException(tuple.env(), position, fieldType, value.type());
+            }
+
             mTuple = Objects.requireNonNull(tuple);
             mIndex = Objects.requireNonNull(index);
-            mValue = Objects.requireNonNull(value);
+            mValue = value;
         }
 
         @Override

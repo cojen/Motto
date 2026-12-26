@@ -35,7 +35,7 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
                    BaseBinding output, BaseBinding... inputs)
     {
         super(position);
-        mCallable = Objects.requireNonNull(callable);
+        mCallable = callable;
         mOutput = Objects.requireNonNull(output);
         mInputs = Objects.requireNonNull(inputs);
     }
@@ -78,6 +78,7 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
                       BaseBinding output, BaseBinding... inputs)
         {
             super(position, callable, output, inputs);
+            output.typeCheck(position, callable.signature().outputType());
         }
 
         @Override
@@ -107,6 +108,7 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
                    BaseBinding output, BaseBinding... inputs)
         {
             super(position, callable, output, inputs);
+            output.typeCheck(position, callable.signature().inputType().fieldType(0));
         }
 
         @Override
@@ -135,6 +137,7 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
                        BaseBinding output, BaseBinding... inputs)
         {
             super(position, callable, output, inputs);
+            output.typeCheck(position, callable.signature().outputType());
         }
 
         @Override

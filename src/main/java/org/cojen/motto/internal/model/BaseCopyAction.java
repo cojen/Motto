@@ -31,8 +31,11 @@ public final class BaseCopyAction extends FlowAction implements CopyAction {
 
     BaseCopyAction(int position, BaseBinding target, BaseBinding source) {
         super(position);
-        mTarget = Objects.requireNonNull(target);
-        mSource = Objects.requireNonNull(source);
+
+        target.typeCheck(position, source.type());
+
+        mTarget = target;
+        mSource = source;
     }
 
     @Override

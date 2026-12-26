@@ -111,6 +111,8 @@ public sealed abstract class BaseTupleType extends GeneratedType
 
     private volatile BaseTupleType mNoFieldNames, mForMacro, mTrimmed;
 
+    private volatile BaseType mCommonFieldType;
+
     BaseTupleType() {
     }
 
@@ -153,6 +155,30 @@ public sealed abstract class BaseTupleType extends GeneratedType
 
     @Override
     public abstract String fieldName(int index);
+
+    /**
+     * Returns a type which can be assigned by all the field values.
+     */
+    public BaseType commonFieldType() {
+        BaseType common = mCommonFieldType;
+
+        if (common == null) {
+            int numFields = numFields();
+
+            if (numFields == 0) {
+                common = LoadedClass.forObject();
+            } else {
+                common = fieldType(0);
+                for (int i=1; i<numFields; i++) {
+                    common = common.inferredType(fieldType(i));
+                }
+            }
+
+            mCommonFieldType = common;
+        }
+
+        return common;
+    }
 
     @Override
     public final boolean isAccessibleVia(Item via) {

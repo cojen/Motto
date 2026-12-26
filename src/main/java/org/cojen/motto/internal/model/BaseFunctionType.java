@@ -93,15 +93,16 @@ public final class BaseFunctionType extends GeneratedType
             && inputType().isEquivalentTo(otherFunction.inputType());
     }
 
-    /* FIXME: Function type compatibility is more nuanced.
     @Override
     public boolean isAssignableFrom(Type other) {
+        /* FIXME: Function type compatibility is more nuanced.
         return super.isAssignableFrom(other)
             || (other instanceof BaseFunctionType oft
                 && mInputType.isAssignableFrom(oft.mInputType)
                 && mOutputType.isAssignableFrom(oft.mOutputType));
+        */
+        return true;
     }
-    */
 
     @Override
     public boolean isAccessibleVia(Item via) {
