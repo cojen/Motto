@@ -649,7 +649,8 @@ public abstract sealed class BaseBinding implements Binding, Rebuildable {
 
     public static abstract sealed class Local extends Stable {
         private final CompilationEnv mEnv;
-        final BaseType mType;
+
+        BaseType mType;
 
         /**
          * @param env required
@@ -691,6 +692,16 @@ public abstract sealed class BaseBinding implements Binding, Rebuildable {
     }
 
     public static sealed class Named extends Local {
+        /**
+         * @param env required
+         * @param type required; if is UnspecifiedType, an inferred binding is returned
+         * @param name required
+         */
+        public static Named from(CompilationEnv env, BaseType type, String name) {
+            return type == BaseUnspecifiedType.THE
+                ? new Inferred(env, type, name) : new Named(env, type, name);
+        }
+
         final String mName;
 
         /**
@@ -698,7 +709,7 @@ public abstract sealed class BaseBinding implements Binding, Rebuildable {
          * @param type required
          * @param name required
          */
-        public Named(CompilationEnv env, BaseType type, String name) {
+        private Named(CompilationEnv env, BaseType type, String name) {
             super(env, type);
             mName = Objects.requireNonNull(name);
         }
@@ -721,6 +732,17 @@ public abstract sealed class BaseBinding implements Binding, Rebuildable {
         @Override
         public final String name() {
             return mName;
+        }
+ 
+        public static final class Inferred extends Named {
+            private Inferred(CompilationEnv env, BaseType type, String name) {
+                super(env, type, name);
+            }
+
+            @Override
+            void typeCheck(int position, BaseType sourceType) {
+                mType = mType.inferredType(sourceType);
+            }
         }
     }
 
@@ -755,14 +777,23 @@ public abstract sealed class BaseBinding implements Binding, Rebuildable {
     /**
      * An anonymous variable can be eliminated during code generation as an optimization.
      */
-    public static final class Anonymous extends Local {
+    public static sealed class Anonymous extends Local {
+        /**
+         * @param env required
+         * @param type required; if is UnspecifiedType, an inferred binding is returned
+         */
+        public static Anonymous from(CompilationEnv env, BaseType type) {
+            return type == BaseUnspecifiedType.THE
+                ? new Inferred(env, type) : new Anonymous(env, type);
+        }
+
         private boolean mHasBlockInterdependency;
 
         /**
          * @param env required
          * @param type required
          */
-        public Anonymous(CompilationEnv env, BaseType type) {
+        private Anonymous(CompilationEnv env, BaseType type) {
             super(env, type);
         }
 
@@ -788,6 +819,17 @@ public abstract sealed class BaseBinding implements Binding, Rebuildable {
          */
         boolean hasBlockInterdependency() {
             return mHasBlockInterdependency;
+        }
+
+        public static final class Inferred extends Anonymous {
+            private Inferred(CompilationEnv env, BaseType type) {
+                super(env, type);
+            }
+
+            @Override
+            void typeCheck(int position, BaseType sourceType) {
+                mType = mType.inferredType(sourceType);
+            }
         }
     }
 

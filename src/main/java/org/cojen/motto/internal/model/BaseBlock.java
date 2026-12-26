@@ -313,7 +313,7 @@ public final class BaseBlock implements Block, BaseAction {
     }
 
     public final BaseBinding.Anonymous var(BaseType type) {
-        return new BaseBinding.Anonymous(env(), type);
+        return BaseBinding.Anonymous.from(env(), type);
     }
 
     @Override
@@ -322,7 +322,7 @@ public final class BaseBlock implements Block, BaseAction {
     }
 
     public final BaseBinding.Local var(BaseType type, String name) {
-        return name == null ? var(type) : new BaseBinding.Named(env(), type, name);
+        return name == null ? var(type) : BaseBinding.Named.from(env(), type, name);
     }
 
     @Override
@@ -465,12 +465,7 @@ public final class BaseBlock implements Block, BaseAction {
     }
 
     public final void yield(BaseBinding result) {
-        String message = mContext.assignResultAndJump(this, result);
-
-        if (message != null) {
-            // FIXME: report an error
-            throw new IllegalStateException(message);
-        }
+        mContext.assignResultAndJump(this, result);
     }
 
     @Override
@@ -1022,13 +1017,7 @@ public final class BaseBlock implements Block, BaseAction {
             params[i] = input;
         }
 
-        BaseType resultType = callable.signature().outputType();
-
-        if (resultType == BaseUnspecifiedType.THE) {
-            resultType = new BaseInferredType();
-        }
-
-        var context = new BlockContext.Yield(env(), resultType);
+        var context = new BlockContext.Yield(env(), callable.signature().outputType());
 
         Supplier<BaseBlock> factory = () -> {
             var newBlock = new BaseBlock(context);

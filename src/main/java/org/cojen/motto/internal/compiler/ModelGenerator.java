@@ -38,7 +38,6 @@ import org.cojen.motto.internal.model.BaseClassTypeItem;
 import org.cojen.motto.internal.model.BaseCodeType;
 import org.cojen.motto.internal.model.BaseFieldItem;
 import org.cojen.motto.internal.model.BaseFunctionType;
-import org.cojen.motto.internal.model.BaseInferredType;
 import org.cojen.motto.internal.model.BaseItem;
 import org.cojen.motto.internal.model.BaseNullType;
 import org.cojen.motto.internal.model.BasePath;
@@ -1476,17 +1475,18 @@ final class ModelGenerator implements ParseVisitor<BaseBinding> {
 
         BaseTupleType callInputType = st.inputType.tryResolve(mEnv, lambdaClass, lambdaClass);
 
-        var inferredOutputType = new BaseInferredType();
-        var sig = BaseCallSignature.from(inferredOutputType, "apply", callInputType);
+        // An unspecified type will be inferred if the context result binding is assigned.
+        var sig = BaseCallSignature.from(BaseUnspecifiedType.THE, "apply", callInputType);
         var callable = BaseCallableItem.from(PUBLIC | FINAL, lambdaClass, sig);
 
         enterScope(new ModelScope.ClassDef(this, mScope, lambdaClass));
-        visitCode(st, st.items, new ModelScope.Lambda(this, mScope, callable));
+        var lambdaScope = new ModelScope.Lambda(this, mScope, callable);
+        visitCode(st, st.items, lambdaScope);
         exitScope();
 
         BaseBlock code = callable.code();
 
-        BaseType outputType = inferredOutputType.current();
+        BaseType outputType = lambdaScope.context().resultBinding().type();
 
         if (outputType == BaseUnspecifiedType.THE) {
             outputType = BaseVoidType.THE;

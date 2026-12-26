@@ -503,7 +503,7 @@ abstract sealed class ModelScope {
                 mLocals = new LinkedHashMap<>();
             }
 
-            mLocals.put(name, new BaseBinding.Named(env(), type, name));
+            mLocals.put(name, BaseBinding.Named.from(env(), type, name));
 
             return true;
         }
@@ -513,7 +513,7 @@ abstract sealed class ModelScope {
             if (mLocals.isEmpty()) {
                 return null;
             }
-            var local = new BaseBinding.Named(env(), type, name);
+            var local = BaseBinding.Named.from(env(), type, name);
             if (mLocals.replace(name, local) == null) {
                 return null;
             }
@@ -705,14 +705,7 @@ abstract sealed class ModelScope {
          * @return false if an error was reported
          */
         boolean doYield(Statement st, BaseBlock block, BaseBinding result) {
-            String message = mContext.assignResultAndJump(block, result);
-
-            if (message == null) {
-                return true;
-            }
-
-            env().error(st, message);
-
+            mContext.assignResultAndJump(block, result);
             return false;
         }
 

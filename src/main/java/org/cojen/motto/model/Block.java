@@ -64,6 +64,9 @@ public sealed interface Block extends Iterable<Action> permits BaseBlock {
     /**
      * Return a new anonymous local variable binding which is visible to all actions within the
      * code body.
+     *
+     * @param type if is {@link UnspecifiedType unspecified}, then the new binding has an
+     * inferred type
      */
     public Binding var(Type type);
 
@@ -71,6 +74,8 @@ public sealed interface Block extends Iterable<Action> permits BaseBlock {
      * Return a named or new anonymous local variable binding which is visible to all actions
      * within the code body.
      *
+     * @param type if is {@link UnspecifiedType unspecified}, then the new binding has an
+     * inferred type
      * @param name can pass null to create an anonymous variable
      */
     public Binding var(Type type, String name);

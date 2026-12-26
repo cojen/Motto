@@ -39,7 +39,7 @@ import org.cojen.motto.model.Type;
  * @author Brian S. O'Neill
  */
 public sealed interface BaseType extends Type, EncodableType
-    permits BaseObjectType, BasePrimitiveType, BaseUnspecifiedType, BaseInferredType, GeneratedType
+    permits BaseObjectType, BasePrimitiveType, BaseUnspecifiedType, GeneratedType
 {
     public static BaseType from(Class<?> clazz) {
         return LoadedClass.from(clazz);
@@ -272,16 +272,6 @@ public sealed interface BaseType extends Type, EncodableType
             || ((other instanceof BaseType ot) && ot.canConvertTo(this) != Integer.MAX_VALUE)
             || (other instanceof TupleType tt
                 && tt.numFields() == 1 && isAssignableFrom(tt.field(0).type()));
-    }
-
-    /**
-     * Specialize the current type by inferring a common compatible type.
-     *
-     * @return null if successful, or else returns the conflicting type
-     * @see BaseInferredType
-     */
-    public default BaseType specialize(BaseType other) {
-        return isAssignableFrom(other) ? null : this;
     }
 
     /**
