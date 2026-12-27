@@ -692,7 +692,7 @@ abstract sealed class ModelScope {
 
         /**
          * @param st used for error reporting
-         * @param block and a jump from this block to the context result block
+         * @param block add a jump from this block to the context result block
          * @return false if an error was reported
          */
         boolean doReturn(Statement st, BaseBlock block, BaseBinding result) {
@@ -701,7 +701,7 @@ abstract sealed class ModelScope {
 
         /**
          * @param st used for error reporting
-         * @param block and a jump from this block to the context result block
+         * @param block add a jump from this block to the context result block
          * @return false if an error was reported
          */
         boolean doYield(Statement st, BaseBlock block, BaseBinding result) {
