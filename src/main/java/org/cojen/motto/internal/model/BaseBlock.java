@@ -1111,20 +1111,6 @@ public final class BaseBlock implements Block, BaseAction {
     }
 
     /**
-     * @throws AssertionError if the number of predecessors is less than 1
-     */
-    final boolean isReachedOnce() {
-        int num = numPredecessors();
-        if (num > 1) {
-            return false;
-        }
-        if (num < 1) {
-            throw new AssertionError("" + num);
-        }
-        return true;
-    }
-
-    /**
      * Returns the immediate dominator for this block, which is only valid after computeIdom
      * has been called from the entry block.
      */
