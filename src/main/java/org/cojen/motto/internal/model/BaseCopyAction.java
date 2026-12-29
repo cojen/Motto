@@ -38,6 +38,13 @@ public final class BaseCopyAction extends FlowAction implements CopyAction {
         mSource = source;
     }
 
+    // Copy constructor with changes.
+    private BaseCopyAction(BaseCopyAction original, BaseBinding target, BaseBinding source) {
+        super(original.position());
+        mTarget = target;
+        mSource = source;
+    }
+
     @Override
     public <R> R accept(ActionVisitor<R> visitor) {
         return visitor.visit(this);
@@ -45,7 +52,7 @@ public final class BaseCopyAction extends FlowAction implements CopyAction {
 
     @Override
     public BaseCopyAction doRebuild(Map<Object, Object> copied) {
-        return new BaseCopyAction(position(), mTarget.rebuild(copied), mSource.rebuild(copied));
+        return new BaseCopyAction(this, mTarget.rebuild(copied), mSource.rebuild(copied));
     }
 
     @Override
@@ -60,7 +67,7 @@ public final class BaseCopyAction extends FlowAction implements CopyAction {
 
     @Override
     public BaseCopyAction copy() {
-        return new BaseCopyAction(position(), mTarget, mSource);
+        return new BaseCopyAction(this, mTarget, mSource);
     }
 
     @Override

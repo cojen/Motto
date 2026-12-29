@@ -58,6 +58,14 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
             mInputs = Objects.requireNonNull(inputs);
         }
 
+        // Copy constructor with changes.
+        private New(BaseTupleAction.New original, BaseBinding output, BaseBinding... inputs) {
+            super(original.position());
+            mType = original.mType;
+            mOutput = output;
+            mInputs = inputs;
+        }
+
         @Override
         public <R> R accept(ActionVisitor<R> visitor) {
             return visitor.visit(this);
@@ -65,7 +73,7 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
 
         @Override
         public BaseTupleAction.New doRebuild(Map<Object, Object> copied) {
-            return new BaseTupleAction.New(position(), mType, mOutput.rebuild(copied),
+            return new BaseTupleAction.New(this, mOutput.rebuild(copied),
                                            BaseBinding.rebuild(mInputs, copied));
         }
 
@@ -91,7 +99,7 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
 
         @Override
         public BaseTupleAction.New copy() {
-            return new BaseTupleAction.New(position(), mType, mOutput, mInputs);
+            return new BaseTupleAction.New(this, mOutput, mInputs);
         }
 
         @Override
@@ -124,6 +132,16 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
             mIndex = Objects.requireNonNull(index);
         }
 
+        // Copy constructor with changes.
+        private Get(BaseTupleAction.Get original,
+                    BaseBinding tuple, BaseBinding output, BaseBinding index)
+        {
+            super(original.position());
+            mTuple = tuple;
+            mOutput = output;
+            mIndex = index;
+        }
+
         @Override
         public <R> R accept(ActionVisitor<R> visitor) {
             return visitor.visit(this);
@@ -131,7 +149,7 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
 
         @Override
         public BaseTupleAction.Get doRebuild(Map<Object, Object> copied) {
-            return new BaseTupleAction.Get(position(), mTuple.rebuild(copied),
+            return new BaseTupleAction.Get(this, mTuple.rebuild(copied),
                                            mOutput.rebuild(copied), mIndex.rebuild(copied));
         }
 
@@ -152,7 +170,7 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
 
         @Override
         public BaseTupleAction.Get copy() {
-            return new BaseTupleAction.Get(position(), mTuple, mOutput, mIndex);
+            return new BaseTupleAction.Get(this, mTuple, mOutput, mIndex);
         }
 
         @Override
@@ -185,6 +203,16 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
             mValue = value;
         }
 
+        // Copy constructor with changes.
+        private Set(BaseTupleAction.Set original,
+                    BaseBinding tuple, BaseBinding index, BaseBinding value)
+        {
+            super(original.position());
+            mTuple = tuple;
+            mIndex = index;
+            mValue = value;
+        }
+
         @Override
         public <R> R accept(ActionVisitor<R> visitor) {
             return visitor.visit(this);
@@ -192,7 +220,7 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
 
         @Override
         public BaseTupleAction.Set doRebuild(Map<Object, Object> copied) {
-            return new BaseTupleAction.Set(position(), mTuple.rebuild(copied),
+            return new BaseTupleAction.Set(this, mTuple.rebuild(copied),
                                            mIndex.rebuild(copied), mValue.rebuild(copied));
         }
 
@@ -213,7 +241,7 @@ public abstract sealed class BaseTupleAction extends FlowAction implements Tuple
 
         @Override
         public BaseTupleAction.Set copy() {
-            return new BaseTupleAction.Set(position(), mTuple, mIndex, mValue);
+            return new BaseTupleAction.Set(this, mTuple, mIndex, mValue);
         }
 
         @Override

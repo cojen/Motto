@@ -78,7 +78,8 @@ public abstract sealed interface BaseAction extends Action, Rebuildable
     }
 
     /**
-     * Return a shallow copy of this action, unless it's a singleton.
+     * Return a shallow copy of this action. No copy is needed if the action isn't a FlowAction
+     * and it has no locally mutable state.
      */
     BaseAction copy();
 

@@ -81,6 +81,11 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
             output.typeCheck(position, callable.signature().outputType());
         }
 
+        // Copy constructor with changes.
+        private Direct(BaseCallAction.Direct original, BaseBinding output, BaseBinding... inputs) {
+            super(original.position(), original.mCallable, output, inputs);
+        }
+
         @Override
         public <R> R accept(ActionVisitor<R> visitor) {
             return visitor.visit(this);
@@ -88,13 +93,13 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
 
         @Override
         public BaseCallAction.Direct doRebuild(Map<Object, Object> copied) {
-            return new BaseCallAction.Direct(position(), mCallable, mOutput.rebuild(copied),
+            return new BaseCallAction.Direct(this, mOutput.rebuild(copied),
                                              BaseBinding.rebuild(mInputs, copied));
         }
 
         @Override
         public BaseCallAction.Direct copy() {
-            return new BaseCallAction.Direct(position(), mCallable, mOutput, mInputs);
+            return new BaseCallAction.Direct(this, mOutput, mInputs);
         }
     }
 
@@ -111,6 +116,11 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
             output.typeCheck(position, callable.signature().inputType().fieldType(0));
         }
 
+        // Copy constructor with changes.
+        private New(BaseCallAction.New original, BaseBinding output, BaseBinding... inputs) {
+            super(original.position(), original.mCallable, output, inputs);
+        }
+
         @Override
         public <R> R accept(ActionVisitor<R> visitor) {
             return visitor.visit(this);
@@ -118,13 +128,13 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
 
         @Override
         public BaseCallAction.New doRebuild(Map<Object, Object> copied) {
-            return new BaseCallAction.New(position(), mCallable, mOutput.rebuild(copied),
+            return new BaseCallAction.New(this, mOutput.rebuild(copied),
                                           BaseBinding.rebuild(mInputs, copied));
         }
 
         @Override
         public BaseCallAction.New copy() {
-            return new BaseCallAction.New(position(), mCallable, mOutput, mInputs);
+            return new BaseCallAction.New(this, mOutput, mInputs);
         }
     }
 
@@ -140,6 +150,13 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
             output.typeCheck(position, callable.signature().outputType());
         }
 
+        // Copy constructor with changes.
+        private Virtual(BaseCallAction.Virtual original,
+                        BaseBinding output, BaseBinding... inputs)
+        {
+            super(original.position(), original.mCallable, output, inputs);
+        }
+
         @Override
         public <R> R accept(ActionVisitor<R> visitor) {
             return visitor.visit(this);
@@ -147,13 +164,13 @@ public sealed abstract class BaseCallAction extends FlowAction implements CallAc
 
         @Override
         public BaseCallAction.Virtual doRebuild(Map<Object, Object> copied) {
-            return new BaseCallAction.Virtual(position(), mCallable, mOutput.rebuild(copied),
+            return new BaseCallAction.Virtual(this, mOutput.rebuild(copied),
                                               BaseBinding.rebuild(mInputs, copied));
         }
 
         @Override
         public BaseCallAction.Virtual copy() {
-            return new BaseCallAction.Virtual(position(), mCallable, mOutput, mInputs);
+            return new BaseCallAction.Virtual(this, mOutput, mInputs);
         }
     }
 }

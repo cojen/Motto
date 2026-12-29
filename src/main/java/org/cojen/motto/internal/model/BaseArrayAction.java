@@ -48,6 +48,14 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
             mDimensions = Objects.requireNonNull(dims);
         }
 
+        // Copy constructor with changes.
+        private New(BaseArrayAction.New original, BaseBinding output, BaseBinding... dims) {
+            super(original.position());
+            mType = original.mType;
+            mOutput = output;
+            mDimensions = dims;
+        }
+
         @Override
         public <R> R accept(ActionVisitor<R> visitor) {
             return visitor.visit(this);
@@ -55,7 +63,7 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
 
         @Override
         public BaseArrayAction.New doRebuild(Map<Object, Object> copied) {
-            return new BaseArrayAction.New(position(), mType, mOutput.rebuild(copied),
+            return new BaseArrayAction.New(this, mOutput.rebuild(copied),
                                            BaseBinding.rebuild(mDimensions, copied));
         }
 
@@ -81,7 +89,7 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
 
         @Override
         public BaseArrayAction.New copy() {
-            return new BaseArrayAction.New(position(), mType, mOutput, mDimensions);
+            return new BaseArrayAction.New(this, mOutput, mDimensions);
         }
 
         @Override
@@ -109,6 +117,16 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
             mIndex = Objects.requireNonNull(index);
         }
 
+        // Copy constructor with changes.
+        private Get(BaseArrayAction.Get original,
+                    BaseBinding array, BaseBinding output, BaseBinding index)
+        {
+            super(original.position());
+            mArray = array;
+            mOutput = output;
+            mIndex = index;
+        }
+
         @Override
         public <R> R accept(ActionVisitor<R> visitor) {
             return visitor.visit(this);
@@ -116,7 +134,7 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
 
         @Override
         public BaseArrayAction.Get doRebuild(Map<Object, Object> copied) {
-            return new BaseArrayAction.Get(position(), mArray.rebuild(copied),
+            return new BaseArrayAction.Get(this, mArray.rebuild(copied),
                                            mOutput.rebuild(copied), mIndex.rebuild(copied));
         }
 
@@ -137,7 +155,7 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
 
         @Override
         public BaseArrayAction.Get copy() {
-            return new BaseArrayAction.Get(position(), mArray, mOutput, mIndex);
+            return new BaseArrayAction.Get(this, mArray, mOutput, mIndex);
         }
 
         @Override
@@ -166,6 +184,16 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
             mValue = value;
         }
 
+        // Copy constructor with changes.
+        private Set(BaseArrayAction.Set original,
+                    BaseBinding array, BaseBinding index, BaseBinding value)
+        {
+            super(original.position());
+            mArray = array;
+            mIndex = index;
+            mValue = value;
+        }
+
         @Override
         public <R> R accept(ActionVisitor<R> visitor) {
             return visitor.visit(this);
@@ -173,7 +201,7 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
 
         @Override
         public BaseArrayAction.Set doRebuild(Map<Object, Object> copied) {
-            return new BaseArrayAction.Set(position(), mArray.rebuild(copied),
+            return new BaseArrayAction.Set(this, mArray.rebuild(copied),
                                            mIndex.rebuild(copied), mValue.rebuild(copied));
         }
 
@@ -194,7 +222,7 @@ public abstract sealed class BaseArrayAction extends FlowAction implements Array
 
         @Override
         public BaseArrayAction.Set copy() {
-            return new BaseArrayAction.Set(position(), mArray, mIndex, mValue);
+            return new BaseArrayAction.Set(this, mArray, mIndex, mValue);
         }
 
         @Override
